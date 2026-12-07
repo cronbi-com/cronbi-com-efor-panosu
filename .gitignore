@@ -32,3 +32,6 @@ exports/
 playwright-report/
 test-results/
 .playwright-cli/
+
+# Yerel Supabase günlükleri ve test bağlantı bilgileri
+.local/

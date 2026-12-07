@@ -7,13 +7,18 @@
     "node": ">=24.12.0"
   },
   "scripts": {
-    "test": "node --test tests/domain/*.test.ts",
+    "test": "node --test tests/domain/*.test.ts tests/server/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "check": "npm run format:check && npm run typecheck && npm test",
-    "format:check": "prettier --check src tests package.json tsconfig.json"
+    "check": "npm run format:check && npm run typecheck && npm test && npm run test:database",
+    "format:check": "prettier --check --no-error-on-unmatched-pattern src tests types scripts/*.ts supabase/functions package.json tsconfig.json",
+    "test:database": "node --test --test-concurrency=1 tests/database/*.test.ts",
+    "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.ts"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.2",
     "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
     "prettier": "3.8.1",
     "typescript": "7.0.2"
   }
