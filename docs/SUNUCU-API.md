@@ -1,6 +1,6 @@
 # Sunucu API sözleşmesi — Faz 2
 
-Durum: Faz 2 yerel Auth, PostgreSQL yarış ve Edge smoke doğrulamaları tamamlandı; kullanıcı commitleriyle gönderildi. Üretim endpoint'i yayınlanmadı. Faz 3 için önerilen bağlantı ekleri FAZ-3-KAPSAM.md içindedir; henüz uygulanmadı.
+Durum: Faz 2 teslimi ve ek denetimi commit edilip gönderildi. Faz 3'ün servis bağlantıları uygulandı; sonuçlar FAZ-3-SERVIS-TESLIM.md içindedir. Gerçek ekranlar sonraki iş grubudur. Üretim endpoint'i yayınlanmadı.
 
 Giriş noktası `supabase/functions/efor-api/index.ts`. İş kuralları `src/server` ve aynı `src/domain` kaynaklarından gelir; ücret formülünün ayrı SQL/istemci kopyası yoktur. Supabase CLI, functions dizini dışındaki modülleri de paylaşabilir: https://supabase.com/changelog/33613-deploy-edge-functions-from-cli-without-needing-docker-import-files-outside-of-supabase-directory
 
@@ -11,6 +11,7 @@ Tüm uygulama işlemleri POST + application/json kullanır. URL son parçaları 
 | Yol | Kim | Girdi / çıktı |
 |---|---|---|
 | login | Giriş denemesi | username/password → access/refresh token, süre ve DB rolü |
+| session | Çalışan/yönetici | Rol, revision, currentMonth, periods, sourceStatus ve sourceSyncedAt; ham kaynak, ayarlar ve mail içermez |
 | board | Çalışan/yönetici | month → ortak çalışan panosunun açık veya donmuş dökümü |
 | admin-state | Yönetici | Sürüm, çalışanlar, title'lar, parametreler ve yönetici girdileri |
 | preview-command | Yönetici | revision/command → önce/sonra fatura etkisi ve ayar bilgileri; kalıcı yazma yok |
@@ -32,14 +33,25 @@ Girişte global ve kullanıcı adı bazlı salt'lı SHA-256 sayaçları veritaba
 - `open_period`: month.
 - `save_staff`: memberId/displayName/activeFrom/inactiveFrom/excluded.
 - `save_title`: isteğe bağlı id ve name.
+- `save_title_with_fees`: isteğe bağlı id; name/effectiveMonth/values. Title adı ve ücret sürümü aynı transaction'da kaydedilir; sonuçtaki id title kimliğidir.
 - `save_parameter`: scope(default/rules/title/personal), scopeRef, effectiveMonth ve values.
 - `assign_title`: memberId, titleId veya null, effectiveMonth.
+- `assign_titles`: 1–200 farklı memberIds, titleId veya null, effectiveMonth. Seçimin tamamı tek transaction ve tek global sürümle kaydedilir. Bir kişi hatalıysa hiçbir atama kalmaz. Boş/tekrarlı seçim ve etkili ücret sürümü bulunmayan title reddedilir.
 - `save_adjustment`: isteğe bağlı id; memberId/sourceMonth/targetMonth/amountNet/direction/reason/agreed.
 - `delete_adjustment`: id.
 
 Bilinmeyen alanlar reddedilir. Ücret/kural doğrulaması kesin ondalık sözleşmesini kullanır; kişisel boş istisna ve sıfır değer birbirine karışmaz. Atanan title'ın geçerliliği denetlenir. Önizleme gerçek DB kısıtlarıyla alt transaction içinde denenip geri alınır; geçici sürüm/audit kaydı kalmaz. Kaydetme, aynı beklenen sürümle tekrar denetlenir.
 
 İlk kurulumda tüm parametreler ve kaynak henüz yoksa ayar bilgisi yine döner; fatura etkisi `unavailable` olur. Kullanılabilir fatura uydurulmaz. Sıfır çalışan bağlı yeni title'ın ayarları preview command içinde görünür.
+
+Bileşik title önizlemesinde oluşturulan geçici kimlik kalıcı değildir. Yeni title kaydında dönen gerçek id kullanılmalıdır. Önizleme title/ücret/atama/audit kaydı veya global sürüm bırakmaz. Mevcut `save_title`, `save_parameter` ve tekil atama komutları korunur; gerçek title formu ad ve ücret için bileşik komutu kullanacaktır.
+
+## Pano alanları
+
+- Görev satırları size (S/M/L veya null), stateName/stateGroup ve ayrı startDate/targetDate/doneDate alanlarını taşır. Hesap ayı mevcut hedef/bitiş tarihi kuralından gelir; takvim alanları yeni saat üretmez. Ham Plane çekimi tarayıcıya verilmez.
+- sourceSyncedAt, mevcut son başarılı source_runs.finished_at değeridir. Çekim çalışırken veya başarısızken önceki başarılı zaman korunur; sourceStatus güncel durumu ayrıca gösterir. Kaynak yoksa null'dır. Yeni V2 kesin dökümler çekim zamanını kendi içinde dondurur; eski dökümde alan yoksa null gösterilir, güncel saat eklenmez.
+- Ongoing cevabı hourlyRateCents/vatBasisPoints, contractedFixedNetCents/contractedFixedGrossCents ve fixedConversionRoundingCents taşır. Bunlar anlaşma açıklamasıdır; ay içi nihai fatura değildir.
+- Fazla efor taslağı excessDraftNetCents/excessDraftVatCents/excessDraftGrossCents olarak ayrı gelir. KDV, bu açıklama kalemine tam kuruşla uygulanır; nihai toplam KDV'si mevcut çekirdekte toplam net üzerinden hesaplanır. Negatif kesinti ve nihai toplam ongoing cevabına konmaz.
 
 ## Dönem kesinleştirme
 

@@ -1,7 +1,8 @@
+import type { PaymentResult } from "../domain/types.ts";
 import { calculatePayment } from "../domain/payment.ts";
 import { resolveParameters } from "../domain/parameters.ts";
 import { buildMonthlyLedger, normalizeSnapshot } from "../domain/tasks.ts";
-import { decimalFromUnits } from "../domain/money.ts";
+import { decimalFromUnits, divideRounded } from "../domain/money.ts";
 import { validateMonth } from "../domain/validation.ts";
 import { configurationFromState } from "./state.ts";
 import type { StoredState } from "./state.ts";
@@ -123,6 +124,7 @@ export function computeReview(state: StoredState, month: string) {
     countedTaskKeys,
     seenUnrated,
     sourceRunId: state.sourceRunId,
+    sourceSyncedAt: state.sourceSyncedAt,
     inputs: {
       source: state.source,
       configuration,
@@ -137,6 +139,33 @@ export function computeReview(state: StoredState, month: string) {
 }
 export type ComputedReview = ReturnType<typeof computeReview>;
 
+function ongoingInvoice(invoice: PaymentResult) {
+  const vat = BigInt(invoice.vatBasisPoints);
+  const contracted = BigInt(invoice.contractedFixedNetCents);
+  const excess =
+    BigInt(invoice.effortDifferenceCents) > 0n
+      ? BigInt(invoice.effortDifferenceCents)
+      : 0n;
+  const excessTax = divideRounded(excess * vat, 10000n);
+  return {
+    hoursUnits: invoice.hoursUnits,
+    completionBasisPoints: invoice.completionBasisPoints,
+    targetHourUnits: invoice.targetHourUnits,
+    lowerHourUnits: invoice.lowerHourUnits,
+    upperHourUnits: invoice.upperHourUnits,
+    hourlyRateCents: invoice.hourlyRateCents,
+    vatBasisPoints: invoice.vatBasisPoints,
+    contractedFixedNetCents: invoice.contractedFixedNetCents,
+    contractedFixedGrossCents: String(
+      contracted + divideRounded(contracted * vat, 10000n),
+    ),
+    fixedConversionRoundingCents: invoice.fixedConversionRoundingCents,
+    excessDraftNetCents: String(excess),
+    excessDraftVatCents: String(excessTax),
+    excessDraftGrossCents: String(excess + excessTax),
+  };
+}
+
 /** Ham çekim, gelecekteki parametreler ve yönetici geçmişi çalışan cevabına taşınmaz. */
 export function boardResponse(
   payload: ComputedReview,
@@ -146,26 +175,14 @@ export function boardResponse(
     month: payload.month,
     revision: payload.inputRevision,
     phase,
+    sourceSyncedAt: payload.sourceSyncedAt ?? null,
     people: payload.people.map((person) => ({
       memberId: person.memberId,
       displayName: person.displayName,
       titleName: person.titleName,
       tasks: person.tasks,
       invoice:
-        phase === "ongoing"
-          ? {
-              hoursUnits: person.invoice.hoursUnits,
-              completionBasisPoints: person.invoice.completionBasisPoints,
-              targetHourUnits: person.invoice.targetHourUnits,
-              lowerHourUnits: person.invoice.lowerHourUnits,
-              upperHourUnits: person.invoice.upperHourUnits,
-              contractedFixedNetCents: person.invoice.contractedFixedNetCents,
-              excessDraftNetCents:
-                BigInt(person.invoice.effortDifferenceCents) > 0n
-                  ? person.invoice.effortDifferenceCents
-                  : "0",
-            }
-          : person.invoice,
+        phase === "ongoing" ? ongoingInvoice(person.invoice) : person.invoice,
     })),
   };
 }

@@ -79,6 +79,20 @@ test("girişsiz ve bozuk token işlem yapamaz", async () => {
   );
   assert.equal(f.calls.length, 0);
 });
+test("çalışan oturum başlangıcı yalnız izinli dönem ve kaynak bilgisi taşır", async () => {
+  const f = fixture("employee");
+  const response = await f.api(req("session"));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    role: "employee",
+    revision: "5",
+    currentMonth: "2027-02",
+    periods: state().periods,
+    sourceStatus: "success",
+    sourceSyncedAt: state().sourceSyncedAt,
+  });
+  assert.equal((await f.api(req("session", {}, {}))).status, 401);
+});
 for (const route of ["command", "admin-state", "review", "finalize", "audit"])
   test(`çalışan yönetici yoluna erişemez: ${route}`, async () => {
     const f = fixture("employee");
@@ -284,6 +298,43 @@ for (const command of [
   { type: "save_title", name: "Title", appRole: "admin" },
   { type: "open_period", month: "2026-11" },
   {
+    type: "assign_titles",
+    memberIds: [],
+    titleId: null,
+    effectiveMonth: "2026-12",
+  },
+  {
+    type: "assign_titles",
+    memberIds: ["a", "a"],
+    titleId: null,
+    effectiveMonth: "2026-12",
+  },
+  {
+    type: "assign_titles",
+    memberIds: Array.from({ length: 201 }, (_, i) => String(i)),
+    titleId: null,
+    effectiveMonth: "2026-12",
+  },
+  {
+    type: "assign_titles",
+    memberIds: ["a"],
+    titleId: null,
+    effectiveMonth: "2026-12",
+    appRole: "admin",
+  },
+  {
+    type: "save_title_with_fees",
+    name: "Level",
+    effectiveMonth: "2026-12",
+    values: { targetHours: "100" },
+  },
+  {
+    type: "save_title_with_fees",
+    name: "Level",
+    effectiveMonth: "2026-11",
+    values: {},
+  },
+  {
     type: "save_parameter",
     scope: "title",
     scopeRef: "11111111-1111-4111-8111-111111111111",
@@ -356,6 +407,32 @@ test("sıfır kişisel fiyat ve boş istisna silme korunur", () => {
       values: {},
     }).values,
     {},
+  );
+});
+test("bileşik title ücretleri aynı kesin doğrulayıcıyı kullanır; toplu seçim sıralanır", () => {
+  assert.deepEqual(
+    validateCommand({
+      type: "save_title_with_fees",
+      name: "Level",
+      effectiveMonth: "2026-12",
+      values: { fixedFee: "0", fixedFeeMode: "net" },
+    }),
+    {
+      type: "save_title_with_fees",
+      id: null,
+      name: "Level",
+      effectiveMonth: "2026-12",
+      values: { fixedFee: "0", fixedFeeMode: "net" },
+    },
+  );
+  assert.deepEqual(
+    validateCommand({
+      type: "assign_titles",
+      memberIds: ["b", "a"],
+      titleId: null,
+      effectiveMonth: "2026-12",
+    }).memberIds,
+    ["a", "b"],
   );
 });
 

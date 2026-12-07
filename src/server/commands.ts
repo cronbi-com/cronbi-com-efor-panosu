@@ -36,6 +36,40 @@ function month(value: unknown): string {
   return result;
 }
 
+function parameterValues(
+  scope: string,
+  input: unknown,
+): Record<string, unknown> {
+  const values = record(input);
+  const allowed =
+    scope === "rules"
+      ? ["targetHours", "lowerTolerancePercent", "upperTolerancePercent"]
+      : ["hourlyRate", "fixedFee", "fixedFeeMode", "vatPercent"];
+  keys(values, allowed);
+  if (
+    (scope === "default" || scope === "rules") &&
+    allowed.some((key) => !Object.hasOwn(values, key))
+  )
+    throw new DomainError("missing_parameter");
+  for (const [key, value] of Object.entries(values)) {
+    if (key === "fixedFeeMode") {
+      if (
+        (value !== "net" && value !== "gross") ||
+        !Object.hasOwn(values, "fixedFee")
+      )
+        throw new DomainError("invalid_fee_mode");
+    } else {
+      const units = parseDecimal(value as string);
+      if (
+        (key === "targetHours" && units === 0n) ||
+        (key === "lowerTolerancePercent" && units > 10000n)
+      )
+        throw new DomainError("invalid_payment_parameters");
+    }
+  }
+  return values;
+}
+
 export function validateCommand(input: unknown): Record<string, unknown> {
   const c = record(input);
   switch (c.type) {
@@ -74,6 +108,34 @@ export function validateCommand(input: unknown): Record<string, unknown> {
         id: c.id == null ? null : uuid(c.id),
         name: text(c.name),
       };
+    case "save_title_with_fees": {
+      keys(c, ["type", "id", "name", "effectiveMonth", "values"]);
+      return {
+        type: c.type,
+        id: c.id == null ? null : uuid(c.id),
+        name: text(c.name),
+        effectiveMonth: month(c.effectiveMonth),
+        values: parameterValues("title", c.values),
+      };
+    }
+    case "assign_titles": {
+      keys(c, ["type", "memberIds", "titleId", "effectiveMonth"]);
+      if (
+        !Array.isArray(c.memberIds) ||
+        c.memberIds.length === 0 ||
+        c.memberIds.length > 200
+      )
+        throw new DomainError("invalid_member_selection");
+      const memberIds = c.memberIds.map((id) => text(id));
+      if (new Set(memberIds).size !== memberIds.length)
+        throw new DomainError("duplicate_member_selection");
+      return {
+        type: c.type,
+        memberIds: memberIds.sort(),
+        titleId: c.titleId == null ? null : uuid(c.titleId),
+        effectiveMonth: month(c.effectiveMonth),
+      };
+    }
     case "assign_title":
       keys(c, ["type", "memberId", "titleId", "effectiveMonth"]);
       return {
@@ -99,33 +161,7 @@ export function validateCommand(input: unknown): Record<string, unknown> {
         c.scopeRef !== ""
       )
         throw new DomainError("invalid_scope");
-      const values = record(c.values);
-      const allowed =
-        scope === "rules"
-          ? ["targetHours", "lowerTolerancePercent", "upperTolerancePercent"]
-          : ["hourlyRate", "fixedFee", "fixedFeeMode", "vatPercent"];
-      keys(values, allowed);
-      if (
-        (scope === "default" || scope === "rules") &&
-        allowed.some((key) => !Object.hasOwn(values, key))
-      )
-        throw new DomainError("missing_parameter");
-      for (const [key, value] of Object.entries(values)) {
-        if (key === "fixedFeeMode") {
-          if (
-            (value !== "net" && value !== "gross") ||
-            !Object.hasOwn(values, "fixedFee")
-          )
-            throw new DomainError("invalid_fee_mode");
-        } else {
-          const units = parseDecimal(value as string);
-          if (
-            (key === "targetHours" && units === 0n) ||
-            (key === "lowerTolerancePercent" && units > 10000n)
-          )
-            throw new DomainError("invalid_payment_parameters");
-        }
-      }
+      const values = parameterValues(scope, c.values);
       return {
         type: c.type,
         scope,

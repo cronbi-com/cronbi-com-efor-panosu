@@ -331,6 +331,132 @@ test("iki eşzamanlı aynı istek bir kesin döküm ve bir görev ödemesi üret
   }
 });
 
+test("gerçek oturum başlangıcı ve title/toplu atama komutları API üzerinden tamamlanır", async () => {
+  const env = await environment();
+  try {
+    const employeeSession = await env.api(
+      request("session", {}, env.employee.session.access_token),
+    );
+    assert.equal(employeeSession.status, 200);
+    const bootstrap = await employeeSession.json();
+    assert.equal(bootstrap.role, "employee");
+    assert.ok(bootstrap.periods.length);
+    assert.ok(bootstrap.sourceSyncedAt);
+    assert.deepEqual(
+      Object.keys(bootstrap).sort(),
+      [
+        "role",
+        "revision",
+        "currentMonth",
+        "periods",
+        "sourceStatus",
+        "sourceSyncedAt",
+      ].sort(),
+    );
+    const command = {
+      type: "save_title_with_fees",
+      name: "Integration Level",
+      effectiveMonth: "2026-12",
+      values: {
+        hourlyRate: "310",
+        fixedFee: "81000",
+        fixedFeeMode: "net",
+        vatPercent: "20",
+      },
+    };
+    const previewResponse = await env.api(
+      request("preview-command", { revision: bootstrap.revision, command }),
+    );
+    assert.equal(previewResponse.status, 200);
+    const preview = await previewResponse.json();
+    assert.equal(preview.configurationAfter.titles.length, 1);
+    const beforeSave = await env.rpc.rpc<StoredState>("efor_state", {
+      actor: env.admin.id,
+    });
+    assert.equal(beforeSave.titles.length, 0);
+    const save = await env.api(
+      request("command", { revision: bootstrap.revision, command }),
+    );
+    assert.equal(save.status, 200);
+    const saved = await save.json();
+    const assignment = {
+      type: "assign_titles",
+      memberIds: ["person-b", "person-a"],
+      titleId: saved.id,
+      effectiveMonth: "2026-12",
+    };
+    const assigned = await env.api(
+      request("command", { revision: saved.revision, command: assignment }),
+    );
+    assert.equal(assigned.status, 200);
+    const after = await env.rpc.rpc<StoredState>("efor_state", {
+      actor: env.admin.id,
+    });
+    assert.equal(after.assignments.length, 2);
+    assert.equal(BigInt(after.revision), BigInt(bootstrap.revision) + 2n);
+    const stale = await env.api(
+      request("command", { revision: saved.revision, command: assignment }),
+    );
+    assert.equal(stale.status, 409);
+    const denied = await env.api(
+      request(
+        "command",
+        { revision: after.revision, command: assignment },
+        env.employee.session.access_token,
+      ),
+    );
+    assert.equal(denied.status, 403);
+    const board = await env.api(
+      request("board", { month: "2026-12" }, env.employee.session.access_token),
+    );
+    assert.equal(board.status, 200);
+    const response = await board.json();
+    assert.equal(response.people[0].invoice.hourlyRateCents, "31000");
+    assert.equal(response.people[0].tasks.counted[0].size, "S");
+    assert.ok(response.sourceSyncedAt);
+    await env.owner.query(
+      "create or replace function efor_private.current_month() returns text language sql stable set search_path='' as $$select '2026-12'::text$$;",
+    );
+    const ongoing = await (
+      await env.api(
+        request(
+          "board",
+          { month: "2026-12" },
+          env.employee.session.access_token,
+        ),
+      )
+    ).json();
+    assert.equal(ongoing.phase, "ongoing");
+    assert.equal(
+      ongoing.people[0].invoice.contractedFixedGrossCents,
+      "9720000",
+    );
+    assert.equal(ongoing.people[0].invoice.excessDraftGrossCents, "0");
+    assert.equal(
+      Object.hasOwn(ongoing.people[0].invoice, "totalGrossCents"),
+      false,
+    );
+    await env.owner.query(
+      "create or replace function efor_private.current_month() returns text language sql stable set search_path='' as $$select '2027-02'::text$$;",
+    );
+    const failedRun = await env.rpc.rpc<{ id: string }>("efor_begin_import", {
+      request_key: crypto.randomUUID(),
+    });
+    await env.rpc.rpc("efor_finish_import", {
+      run_id: failedRun.id,
+      source_payload: null,
+      error_code: "source_fetch_failed",
+    });
+    const failedSession = await (
+      await env.api(request("session", {}, env.employee.session.access_token))
+    ).json();
+    assert.equal(failedSession.sourceStatus, "failed");
+    assert.equal(failedSession.sourceSyncedAt, bootstrap.sourceSyncedAt);
+  } finally {
+    await env.close();
+  }
+});
+
 test("gerçek PostgreSQL boş aktarım tekrarını ve kadro dışı düzeltmeyle kapanışı reddeder", async () => {
   const env = await environment();
   try {

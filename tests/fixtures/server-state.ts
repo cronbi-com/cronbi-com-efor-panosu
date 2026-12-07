@@ -8,6 +8,7 @@ export function state(): StoredState {
     currentMonth: "2027-02",
     sourceStatus: "success",
     sourceRunId: "11111111-1111-4111-8111-111111111111",
+    sourceSyncedAt: "2027-01-31T21:30:00+00:00",
     migrationReady: true,
     source: snapshot(item("1")),
     staff: [

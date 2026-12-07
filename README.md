@@ -24,6 +24,7 @@ V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. 
 - [Faz 2 doğrulama sonucu](docs/FAZ-2-DOGRULAMA.md)
 - [Faz 2 teslim raporu](docs/FAZ-2-TESLIM.md)
 - [Faz 3 kapsam önerisi](docs/FAZ-3-KAPSAM.md)
+- [Faz 3 servis iş grubu teslimi](docs/FAZ-3-SERVIS-TESLIM.md)
 - [Altyapı son denetimi ve düzeltmeler](docs/FAZ-2-DENETIM.md)
 
 ## Çalışma yöntemi

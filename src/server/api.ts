@@ -215,6 +215,20 @@ export function createApi(
       if (!token) throw new ServiceError("unauthorized", 401);
       const actor = await auth.verify(token);
       const account = await db.rpc<{ role: string }>("efor_account", { actor });
+      if (route === "session") {
+        const state = await db.rpc<StoredState>("efor_state", {
+          actor,
+          admin_only: false,
+        });
+        return respond({
+          role: account.role,
+          revision: state.revision,
+          currentMonth: state.currentMonth,
+          periods: state.periods,
+          sourceStatus: state.sourceStatus,
+          sourceSyncedAt: state.sourceSyncedAt,
+        });
+      }
       if (route === "board") {
         const month = validateMonth(body.month);
         const state = await db.rpc<StoredState>("efor_state", {

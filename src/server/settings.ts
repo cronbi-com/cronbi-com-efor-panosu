@@ -21,7 +21,10 @@ export function describeSettingPreview(
       preview.after.currentMonth,
   );
   const configuration = configurationFromState(preview.after);
-  if (command.type === "assign_title" && command.titleId !== null) {
+  if (
+    (command.type === "assign_title" || command.type === "assign_titles") &&
+    command.titleId !== null
+  ) {
     const title = configuration.titles.find(
       (title) => title.titleId === command.titleId,
     );

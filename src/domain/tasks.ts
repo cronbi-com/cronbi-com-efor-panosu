@@ -311,6 +311,12 @@ export function buildMonthlyLedger(
       hourUnits: parentSuppressed || undated ? null : task.size.hourUnits,
       sizeKind: task.size.kind,
       parentSuppressed,
+      size: task.size.size,
+      stateName: task.stateName,
+      stateGroup: task.group,
+      startDate: task.startDate,
+      targetDate: task.targetDate,
+      doneDate: task.doneDate,
     };
     for (const id of assignees) {
       if (parentSuppressed) {

@@ -36,6 +36,12 @@ export interface TaskLine {
   readonly hourUnits: string | null;
   readonly sizeKind: SizeResult["kind"];
   readonly parentSuppressed: boolean;
+  readonly size: SizeResult["size"];
+  readonly stateName: string;
+  readonly stateGroup: StateGroup;
+  readonly startDate: string | null;
+  readonly targetDate: string | null;
+  readonly doneDate: string | null;
 }
 export type ControlReason =
   | "size_conflict"

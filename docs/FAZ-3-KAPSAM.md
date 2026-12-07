@@ -1,12 +1,12 @@
 # Faz 3 — Gerçek çalışan ve yönetici ekranları kapsamı
 
-Durum: Kapsam hazır. Kullanıcının ilerlemeden önce istediği kapsamlı altyapı denetimi tamamlandı; bulgular düzeltildi. Sonuç ve sınırlar [FAZ-2-DENETIM.md](FAZ-2-DENETIM.md) içindedir. Faz 3 ekran kodu henüz yazılmadı; denetim düzeltmelerinin ayrı commit kaydından sonra servis ekleriyle devam edilecek. Bulut Supabase ayarı değiştirilmedi.
+Durum: Faz 3 başlatıldı. Altı servis bağlantısı uygulandı; 195 çekirdek/servis + 15 SQL + 8 gerçek bütünleşme testi geçti. [Servis teslimi](FAZ-3-SERVIS-TESLIM.md). Gerçek ekranlar sonraki iş grubudur. Bulut Supabase ayarı değiştirilmedi.
 
 ## Amaç ve başlangıç
 
 Onaylı görsel sistemle gerçek çalışan ve yönetici akışlarını yerel Supabase servislerine bağlamak. Taslak HTML, inceleme sekmeleri veya gerçek çalışan verileri repoya eklenmez. Mevcut V1 uygulaması ve Kasım arşivi korunur.
 
-Başlangıç commit'i fe24a2c; v2-gelistirme dalı uzak dalıyla eşleşiyor, inceleme başında çalışma ağacı temiz. Faz 2 kullanıcı commitleri: 8c12020, ec1edb9, fe24a2c. Doğrulama tabanı: 180 çekirdek/servis + 10 PGlite + 8 pgTAP + 6 gerçek bütünleşme ve Edge smoke PASS. Bu plan turunda kod değişmediği için testler tekrarlanmadı.
+Plan incelemesinin başlangıç commit'i fe24a2c; uygulama başlangıcı be20665. İlk incelemede v2-gelistirme dalı uzak dalıyla eşleşiyor, inceleme başında çalışma ağacı temiz. Faz 2 kullanıcı commitleri: 8c12020, ec1edb9, fe24a2c. Doğrulama tabanı: 180 çekirdek/servis + 10 PGlite + 8 pgTAP + 6 gerçek bütünleşme ve Edge smoke PASS. Bu plan turunda kod değişmediği için testler tekrarlanmadı.
 
 Referans olarak yalnız çalışma alanındaki onaylı HTML'nin ürün ekranları ve V1 görsel kaynakları incelendi. HTML dosyasının kendisi kopyalanmayacak. Taslağın sonradan alınmış kararlarla eski kalan sıfır saat bekleme davranışı ürüne taşınmayacak: 0 saat = 0 TL ve çalışana etiketsiz görev bildirimi güncel karardır.
 
@@ -41,7 +41,7 @@ CSV dışa aktarımı o anki gerçek görünümden üretilir: açık ayda saklan
 
 ## İncelemede bulunan servis bağlantı eksikleri
 
-Bunlar mevcut hesaplama kuralını değiştirmez; onaylı ekranların eksiksiz çalışması için küçük sunucu/SQL uyarlamalarıdır. Yeni migration ve testler Faz 3'e dahil edilir; Supabase adımlarını kullanıcı uygulamaya devam eder.
+Bunlar mevcut hesaplama kuralını değiştirmez; onaylı ekranların eksiksiz çalışması için küçük sunucu/SQL uyarlamalarıdır. Bu altı ek ilk iş grubunda uygulandı; yeni migration ve testler hazır. Supabase kurulum adımlarını kullanıcı uygulamaya devam eder.
 
 1. Oturum/dönem açılışı: Çalışan admin-state çağıramaz. Rolü, erişilebilir dönemleri, sunucunun güncel ayını ve kaynak durumunu dar bir session/başlangıç cevabıyla alacak. Ham ayar veya ileride geçerli ücret listesi döndürülmez.
 2. Pano satırları: Mevcut TaskLine tarih, görünen durum ve kesin S/M/L bilgisini taşımıyor. Takvim/görev görünümü için izinli alanlar sunucuda zenginleştirilir; ham çekim tarayıcıya verilmez.
@@ -84,7 +84,7 @@ Yerel Supabase ve gerçek Edge/API/Auth kullanılır. Ön yüz mock veriyle baş
 - 1440 px masaüstü, 1024 px tablet, 390 ve 320 px dar görünüm; açık/koyu tema. Genel sayfa taşması olmaz, yalnız takvim/tablo gerekli yerde kendi içinde kayar. Form kutuları/aksiyonlar aynı ölçek, yeterli clear space ve okunabilir etiketlerle hizalanır.
 - WCAG 2.2 AA hedefi: metin/kontrol kontrastı, klavye, görünür ve örtülmeyen odak, etiket/hata bağları, renk dışı durum açıklaması, dialog odak dönüşü, reflow ve %200 metin büyütme kontrol edilir. Kontrollerde en az 44 px rahat hedef alanı tasarım tercihi olarak korunur; AA'nın tüm tıklama alanlarında 44 px zorunlu olduğu iddia edilmez.
 - Playwright becerisiyle gerçek tarayıcı akışları/screenshot incelenir; Chromium yanında WebKit de kullanılır. Otomatik axe kontrolü ve manuel klavye/görsel tur ayrı raporlanır. Otomatik temiz sonuç tek başına uygunluk sertifikası olarak sunulmaz.
-- Mevcut 204 kontrol/Edge tabanı ilgili değişikliklerle korunur; yeni API/SQL/arayüz regresyonları eklenir. Yazma akışları ekrandaki sonuç ve sunucudan yeniden okumayla doğrulanır.
+- Mevcut hesap, servis, SQL, bütünleşme ve Edge doğrulamaları ilgili değişikliklerle korunur; yeni API/SQL/arayüz regresyonları eklenir. Yazma akışları ekrandaki sonuç ve sunucudan yeniden okumayla doğrulanır.
 
 ## Faz 3 sonu — bulut Supabase kurulum durağı
 

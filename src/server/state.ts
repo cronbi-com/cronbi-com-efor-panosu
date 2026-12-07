@@ -9,6 +9,7 @@ export interface StoredState {
   migrationReady: boolean;
   source: unknown;
   sourceRunId: string | null;
+  sourceSyncedAt: string | null;
   staff: {
     member_id: string;
     display_name: string;
