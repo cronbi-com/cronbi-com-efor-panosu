@@ -1,0 +1,379 @@
+import { state } from "../fixtures/server-state.ts";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createApi } from "../../src/server/api.ts";
+import {
+  createSupabaseClients,
+  ServiceError,
+} from "../../src/server/repository.ts";
+import type { Repository, AuthGateway } from "../../src/server/repository.ts";
+import { validateCommand } from "../../src/server/commands.ts";
+
+function fixture(role = "admin") {
+  const calls: { name: string; parameters: Record<string, unknown> }[] = [];
+  const db: Repository = {
+    async rpc<T>(name: string, parameters: Record<string, unknown>) {
+      calls.push({ name, parameters });
+      if (name === "efor_account") return { role } as T;
+      if (name === "efor_login_limit") return true as T;
+      if (name === "efor_state") return state() as T;
+      return { ok: true } as T;
+    },
+  };
+  const auth: AuthGateway = {
+    async verify(token) {
+      if (token !== "valid") throw new ServiceError("unauthorized", 401);
+      return "actor-from-auth";
+    },
+    async signIn(email, password) {
+      if (
+        password !== "synthetic-password" ||
+        email === "unknown-user@invalid.example"
+      )
+        throw new ServiceError("invalid_credentials", 401);
+      return {
+        access_token: "valid",
+        refresh_token: "refresh",
+        expires_in: 3600,
+        token_type: "bearer",
+      };
+    },
+  };
+  const options = {
+    repository: db,
+    auth,
+    aliases: new Map([
+      [
+        "cronbi-ekip",
+        { email: "employee@example.test", role: "employee" as const },
+      ],
+      [
+        "cronbi-yonetici",
+        { email: "admin@example.test", role: "admin" as const },
+      ],
+    ]),
+    loginSalt: "s".repeat(40),
+    ingestSecret: "i".repeat(40),
+    allowedOrigin: "http://127.0.0.1:58300",
+  };
+  return { calls, db, auth, options, api: createApi(options) };
+}
+const req = (
+  path: string,
+  body: unknown = {},
+  headers: Record<string, string> = { authorization: "Bearer valid" },
+) =>
+  new Request(`http://localhost/${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+
+test("girişsiz ve bozuk token işlem yapamaz", async () => {
+  const f = fixture();
+  assert.equal((await f.api(req("command", {}, {}))).status, 401);
+  assert.equal(
+    (await f.api(req("command", {}, { authorization: "Bearer fake-admin" })))
+      .status,
+    401,
+  );
+  assert.equal(f.calls.length, 0);
+});
+for (const route of ["command", "admin-state", "review", "finalize", "audit"])
+  test(`çalışan yönetici yoluna erişemez: ${route}`, async () => {
+    const f = fixture("employee");
+    const response = await f.api(
+      req(route, { actor: "forged-admin", role: "admin" }),
+    );
+    assert.equal(response.status, 403);
+    assert.equal(
+      f.calls.some((call) => call.name === "efor_admin_command"),
+      false,
+    );
+  });
+test("güncel allowlist kontrolü devre dışı hesabı reddeder", async () => {
+  const f = fixture();
+  f.db.rpc = async () => {
+    throw new ServiceError("forbidden", 403);
+  };
+  assert.equal(
+    (await createApi(f.options)(req("board", { month: "2026-12" }))).status,
+    403,
+  );
+});
+test("giriş rolü Auth metadata yerine DB hesabından gelir", async () => {
+  const f = fixture("employee");
+  const ok = await f.api(
+    req(
+      "login",
+      { username: "cronbi-ekip", password: "synthetic-password" },
+      {},
+    ),
+  );
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).role, "employee");
+  const mismatch = await f.api(
+    req(
+      "login",
+      { username: "cronbi-yonetici", password: "synthetic-password" },
+      {},
+    ),
+  );
+  assert.equal(mismatch.status, 401);
+});
+test("bilinmeyen kullanıcı ve yanlış parola aynı hata verir", async () => {
+  const f = fixture();
+  const responses = await Promise.all([
+    f.api(
+      req(
+        "login",
+        { username: "constructor", password: "synthetic-password" },
+        {},
+      ),
+    ),
+    f.api(req("login", { username: "cronbi-yonetici", password: "wrong" }, {})),
+  ]);
+  for (const response of responses) {
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "invalid_credentials" });
+  }
+});
+test("deneme sınırında Auth çağrısı yapılmaz", async () => {
+  const f = fixture();
+  f.db.rpc = async <T>() => false as T;
+  let signedIn = false;
+  f.auth.signIn = async () => {
+    signedIn = true;
+    throw new Error();
+  };
+  assert.equal(
+    (
+      await createApi(f.options)(
+        req("login", { username: "cronbi-ekip", password: "wrong" }, {}),
+      )
+    ).status,
+    429,
+  );
+  assert.equal(signedIn, false);
+});
+test("origin ve gövde boyutu korunur", async () => {
+  const f = fixture();
+  assert.equal(
+    (await f.api(req("board", {}, { origin: "https://other.example" }))).status,
+    403,
+  );
+  assert.equal(
+    (
+      await f.api(
+        req("login", { username: "x", password: "x".repeat(70000) }, {}),
+      )
+    ).status,
+    413,
+  );
+  const preflight = await f.api(
+    new Request("http://localhost/board", {
+      method: "OPTIONS",
+      headers: { origin: f.options.allowedOrigin },
+    }),
+  );
+  assert.equal(preflight.status, 204);
+});
+test("aktarım anahtarı yönetici işlemi yetkisi değildir", async () => {
+  const f = fixture();
+  assert.equal(
+    (
+      await f.api(
+        req("admin-state", {}, { "x-efor-ingest-key": f.options.ingestSecret }),
+      )
+    ).status,
+    401,
+  );
+  assert.equal(
+    (await f.api(req("ingest-begin", { requestKey: crypto.randomUUID() })))
+      .status,
+    403,
+  );
+});
+test("hatalı aktarım kapatılır, eski kaynak başarı gibi sunulmaz", async () => {
+  const f = fixture();
+  const response = await f.api(
+    req(
+      "ingest-finish",
+      { runId: crypto.randomUUID(), source: { broken: true } },
+      { "x-efor-ingest-key": f.options.ingestSecret },
+    ),
+  );
+  assert.equal(response.status, 400);
+  assert.equal(f.calls.at(-1)!.parameters.error_code, "invalid_source");
+});
+test("eski sürümle önizleme hesaplanıp kaydedilmez", async () => {
+  const f = fixture();
+  assert.equal(
+    (await f.api(req("review", { month: "2026-12", revision: "4" }))).status,
+    409,
+  );
+  assert.equal(
+    f.calls.some((call) => call.name === "efor_save_review"),
+    false,
+  );
+});
+test("veritabanı hatası ham içeriği sızdırmaz", async () => {
+  const clients = createSupabaseClients(
+    "http://localhost",
+    "public",
+    "private",
+    async () =>
+      new Response(
+        JSON.stringify({ message: "secret-value-in-database-error" }),
+        { status: 400 },
+      ),
+  );
+  await assert.rejects(
+    () => clients.repository.rpc("efor_state", {}),
+    (error) =>
+      error instanceof ServiceError &&
+      error.message === "database_request_failed",
+  );
+});
+for (const command of [
+  {
+    type: "save_parameter",
+    scope: "personal",
+    scopeRef: "p",
+    effectiveMonth: "2026-12",
+    values: { targetHours: "100" },
+  },
+  {
+    type: "save_parameter",
+    scope: "default",
+    effectiveMonth: "2026-12",
+    values: {},
+  },
+  {
+    type: "save_parameter",
+    scope: "personal",
+    scopeRef: "p",
+    effectiveMonth: "2026-12",
+    values: { fixedFeeMode: "gross" },
+  },
+  {
+    type: "save_adjustment",
+    memberId: "p",
+    sourceMonth: "2026-12",
+    targetMonth: "2026-12",
+    amountNet: "5",
+    direction: "credit",
+    reason: "X",
+    agreed: true,
+  },
+  { type: "save_title", name: "Title", appRole: "admin" },
+  { type: "open_period", month: "2026-11" },
+])
+  test(`hatalı komut reddedilir: ${JSON.stringify(command)}`, () =>
+    assert.throws(() => validateCommand(command)));
+test("sıfır kişisel fiyat ve boş istisna silme korunur", () => {
+  assert.deepEqual(
+    validateCommand({
+      type: "save_parameter",
+      scope: "personal",
+      scopeRef: "p",
+      effectiveMonth: "2026-12",
+      values: { hourlyRate: "0" },
+    }).values,
+    { hourlyRate: "0" },
+  );
+  assert.deepEqual(
+    validateCommand({
+      type: "save_parameter",
+      scope: "personal",
+      scopeRef: "p",
+      effectiveMonth: "2026-12",
+      values: {},
+    }).values,
+    {},
+  );
+});
+
+test("ücret önizlemesi yapılandırma kaynağını korur ve kayıt yapmaz", async () => {
+  const f = fixture();
+  const original = f.db.rpc;
+  f.db.rpc = async <T>(
+    name: string,
+    parameters: Record<string, unknown>,
+  ): Promise<T> => {
+    if (name === "efor_preview_command") {
+      const before = state(),
+        after = state();
+      after.parameters.push({
+        id: "personal",
+        scope: "personal",
+        scope_ref: "person-a",
+        effective_month: "2026-12",
+        revision: 1,
+        values: { hourlyRate: "0" },
+      });
+      return {
+        revision: "5",
+        before,
+        after,
+        proposed: { id: "personal", revision: "6" },
+      } as T;
+    }
+    return original<T>(name, parameters);
+  };
+  const response = await createApi(f.options)(
+    req("preview-command", {
+      revision: "5",
+      command: {
+        type: "save_parameter",
+        scope: "personal",
+        scopeRef: "person-a",
+        effectiveMonth: "2026-12",
+        values: { hourlyRate: "0" },
+      },
+    }),
+  );
+  assert.equal(response.status, 200);
+  const preview = await response.json();
+  assert.equal(preview.impactStatus, "calculated");
+  assert.equal(preview.impact.after[0].invoice.hourlyRateCents, "0");
+  assert.equal(
+    f.calls.some((call) => call.name === "efor_admin_command"),
+    false,
+  );
+});
+
+test("yabancı anahtar hatasında özel kayıt bilgisi açığa çıkarılmadan alan hatası döner", async () => {
+  const clients = createSupabaseClients(
+    "http://localhost",
+    "public",
+    "private",
+    async () =>
+      new Response(
+        JSON.stringify({ code: "23503", message: "private-member-details" }),
+        { status: 400 },
+      ),
+  );
+  await assert.rejects(
+    () => clients.repository.rpc("efor_admin_command", {}),
+    (error) =>
+      error instanceof ServiceError &&
+      error.message === "invalid_reference" &&
+      error.status === 409,
+  );
+});
+
+test("doğrudan PostgreSQL hatası ve PostgREST hatası aynı güvenli 403 sözleşmesine çevrilir", async () => {
+  const { databaseError } = await import("../../src/server/repository.ts");
+  const native = Object.assign(new Error("forbidden"), { code: "P0001" });
+  for (const original of [native, { message: "forbidden", code: "P0001" }]) {
+    const error = databaseError(original);
+    assert.equal(error.message, "forbidden");
+    assert.equal(error.status, 403);
+  }
+  assert.equal(
+    databaseError({ message: "sensitive private detail", code: "XXXXX" })
+      .message,
+    "database_request_failed",
+  );
+});
