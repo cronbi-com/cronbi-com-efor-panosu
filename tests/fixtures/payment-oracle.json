@@ -1,0 +1,762 @@
+[
+  {
+    "hours": "0",
+    "parameters": {
+      "targetHours": "100.09",
+      "lowerTolerancePercent": "16.13",
+      "upperTolerancePercent": "127.44",
+      "hourlyRate": "58.43",
+      "fixedFee": "112777.66",
+      "fixedFeeMode": "gross",
+      "vatPercent": "1"
+    },
+    "expected": {
+      "totalNetCents": "0",
+      "vatCents": "0",
+      "totalGrossCents": "0",
+      "lowerHourUnits": "8395",
+      "upperHourUnits": "22764"
+    }
+  },
+  {
+    "hours": "381.18",
+    "parameters": {
+      "targetHours": "156.67",
+      "lowerTolerancePercent": "1.07",
+      "upperTolerancePercent": "59.91",
+      "hourlyRate": "17.2",
+      "fixedFee": "91748.2",
+      "fixedFeeMode": "net",
+      "vatPercent": "1"
+    },
+    "expected": {
+      "totalNetCents": "9399538",
+      "vatCents": "93995",
+      "totalGrossCents": "9493533",
+      "lowerHourUnits": "15499",
+      "upperHourUnits": "25053"
+    }
+  },
+  {
+    "hours": "384.41",
+    "parameters": {
+      "targetHours": "374.37",
+      "lowerTolerancePercent": "62.55",
+      "upperTolerancePercent": "248.18",
+      "hourlyRate": "235.03",
+      "fixedFee": "102141.73",
+      "fixedFeeMode": "net",
+      "vatPercent": "8"
+    },
+    "expected": {
+      "totalNetCents": "10214173",
+      "vatCents": "817134",
+      "totalGrossCents": "11031307",
+      "lowerHourUnits": "14020",
+      "upperHourUnits": "130348"
+    }
+  },
+  {
+    "hours": "444.74",
+    "parameters": {
+      "targetHours": "58.8",
+      "lowerTolerancePercent": "81.06",
+      "upperTolerancePercent": "267.38",
+      "hourlyRate": "739.34",
+      "fixedFee": "21651.56",
+      "fixedFeeMode": "gross",
+      "vatPercent": "10"
+    },
+    "expected": {
+      "totalNetCents": "18878508",
+      "vatCents": "1887851",
+      "totalGrossCents": "20766359",
+      "lowerHourUnits": "1114",
+      "upperHourUnits": "21602"
+    }
+  },
+  {
+    "hours": "505.25",
+    "parameters": {
+      "targetHours": "219.86",
+      "lowerTolerancePercent": "49.15",
+      "upperTolerancePercent": "65.95",
+      "hourlyRate": "238.33",
+      "fixedFee": "104051.23",
+      "fixedFeeMode": "net",
+      "vatPercent": "0"
+    },
+    "expected": {
+      "totalNetCents": "13751038",
+      "vatCents": "0",
+      "totalGrossCents": "13751038",
+      "lowerHourUnits": "11180",
+      "upperHourUnits": "36486"
+    }
+  },
+  {
+    "hours": "365.91",
+    "parameters": {
+      "targetHours": "366.32",
+      "lowerTolerancePercent": "16.85",
+      "upperTolerancePercent": "97.9",
+      "hourlyRate": "122.11",
+      "fixedFee": "41244.19",
+      "fixedFeeMode": "net",
+      "vatPercent": "18"
+    },
+    "expected": {
+      "totalNetCents": "4124419",
+      "vatCents": "742395",
+      "totalGrossCents": "4866814",
+      "lowerHourUnits": "30460",
+      "upperHourUnits": "72495"
+    }
+  },
+  {
+    "hours": "445.56",
+    "parameters": {
+      "targetHours": "229.56",
+      "lowerTolerancePercent": "99.83",
+      "upperTolerancePercent": "70.96",
+      "hourlyRate": "68.77",
+      "fixedFee": "6985.99",
+      "fixedFeeMode": "gross",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "944919",
+      "vatCents": "193708",
+      "totalGrossCents": "1138627",
+      "lowerHourUnits": "39",
+      "upperHourUnits": "39246"
+    }
+  },
+  {
+    "hours": "446.13",
+    "parameters": {
+      "targetHours": "153.94",
+      "lowerTolerancePercent": "62.43",
+      "upperTolerancePercent": "142.59",
+      "hourlyRate": "87.98",
+      "fixedFee": "96508.12",
+      "fixedFeeMode": "net",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "10290339",
+      "vatCents": "2058068",
+      "totalGrossCents": "12348407",
+      "lowerHourUnits": "5784",
+      "upperHourUnits": "37344"
+    }
+  },
+  {
+    "hours": "389.25",
+    "parameters": {
+      "targetHours": "320.26",
+      "lowerTolerancePercent": "54.52",
+      "upperTolerancePercent": "166.88",
+      "hourlyRate": "351.67",
+      "fixedFee": "115620.03",
+      "fixedFeeMode": "net",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "11562003",
+      "vatCents": "2370211",
+      "totalGrossCents": "13932214",
+      "lowerHourUnits": "14565",
+      "upperHourUnits": "85471"
+    }
+  },
+  {
+    "hours": "89.59",
+    "parameters": {
+      "targetHours": "48.52",
+      "lowerTolerancePercent": "98.53",
+      "upperTolerancePercent": "24.48",
+      "hourlyRate": "373.2",
+      "fixedFee": "11142.03",
+      "fixedFeeMode": "gross",
+      "vatPercent": "18"
+    },
+    "expected": {
+      "totalNetCents": "2033611",
+      "vatCents": "366050",
+      "totalGrossCents": "2399661",
+      "lowerHourUnits": "71",
+      "upperHourUnits": "6040"
+    }
+  },
+  {
+    "hours": "208.71",
+    "parameters": {
+      "targetHours": "51.59",
+      "lowerTolerancePercent": "50.94",
+      "upperTolerancePercent": "95.37",
+      "hourlyRate": "434.25",
+      "fixedFee": "51350.18",
+      "fixedFeeMode": "net",
+      "vatPercent": "18"
+    },
+    "expected": {
+      "totalNetCents": "9821444",
+      "vatCents": "1767860",
+      "totalGrossCents": "11589304",
+      "lowerHourUnits": "2531",
+      "upperHourUnits": "10079"
+    }
+  },
+  {
+    "hours": "630.97",
+    "parameters": {
+      "targetHours": "243.34",
+      "lowerTolerancePercent": "17.14",
+      "upperTolerancePercent": "19.76",
+      "hourlyRate": "359.75",
+      "fixedFee": "94541.38",
+      "fixedFeeMode": "net",
+      "vatPercent": "8"
+    },
+    "expected": {
+      "totalNetCents": "21669449",
+      "vatCents": "1733556",
+      "totalGrossCents": "23403005",
+      "lowerHourUnits": "20163",
+      "upperHourUnits": "29142"
+    }
+  },
+  {
+    "hours": "189.01",
+    "parameters": {
+      "targetHours": "106.39",
+      "lowerTolerancePercent": "79.9",
+      "upperTolerancePercent": "191.99",
+      "hourlyRate": "130.66",
+      "fixedFee": "61481.3",
+      "fixedFeeMode": "gross",
+      "vatPercent": "18"
+    },
+    "expected": {
+      "totalNetCents": "5210280",
+      "vatCents": "937850",
+      "totalGrossCents": "6148130",
+      "lowerHourUnits": "2138",
+      "upperHourUnits": "31065"
+    }
+  },
+  {
+    "hours": "234.67",
+    "parameters": {
+      "targetHours": "105.72",
+      "lowerTolerancePercent": "99.96",
+      "upperTolerancePercent": "178.95",
+      "hourlyRate": "109.03",
+      "fixedFee": "19971.49",
+      "fixedFeeMode": "net",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "1997149",
+      "vatCents": "409416",
+      "totalGrossCents": "2406565",
+      "lowerHourUnits": "4",
+      "upperHourUnits": "29491"
+    }
+  },
+  {
+    "hours": "431.6",
+    "parameters": {
+      "targetHours": "93.05",
+      "lowerTolerancePercent": "79.14",
+      "upperTolerancePercent": "160.66",
+      "hourlyRate": "314.68",
+      "fixedFee": "73330.24",
+      "fixedFeeMode": "net",
+      "vatPercent": "18"
+    },
+    "expected": {
+      "totalNetCents": "13282364",
+      "vatCents": "2390826",
+      "totalGrossCents": "15673190",
+      "lowerHourUnits": "1941",
+      "upperHourUnits": "24254"
+    }
+  },
+  {
+    "hours": "37.37",
+    "parameters": {
+      "targetHours": "232.56",
+      "lowerTolerancePercent": "72.47",
+      "upperTolerancePercent": "14.82",
+      "hourlyRate": "242.37",
+      "fixedFee": "75360.17",
+      "fixedFeeMode": "gross",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "5608040",
+      "vatCents": "1149648",
+      "totalGrossCents": "6757688",
+      "lowerHourUnits": "6402",
+      "upperHourUnits": "26703"
+    }
+  },
+  {
+    "hours": "345.3",
+    "parameters": {
+      "targetHours": "391.14",
+      "lowerTolerancePercent": "6.49",
+      "upperTolerancePercent": "190.01",
+      "hourlyRate": "342.59",
+      "fixedFee": "32844.04",
+      "fixedFeeMode": "net",
+      "vatPercent": "0"
+    },
+    "expected": {
+      "totalNetCents": "2583465",
+      "vatCents": "0",
+      "totalGrossCents": "2583465",
+      "lowerHourUnits": "36576",
+      "upperHourUnits": "113435"
+    }
+  },
+  {
+    "hours": "12.52",
+    "parameters": {
+      "targetHours": "68.72",
+      "lowerTolerancePercent": "77.68",
+      "upperTolerancePercent": "135.9",
+      "hourlyRate": "441.14",
+      "fixedFee": "95481.08",
+      "fixedFeeMode": "net",
+      "vatPercent": "0"
+    },
+    "expected": {
+      "totalNetCents": "9423707",
+      "vatCents": "0",
+      "totalGrossCents": "9423707",
+      "lowerHourUnits": "1534",
+      "upperHourUnits": "16211"
+    }
+  },
+  {
+    "hours": "339.51",
+    "parameters": {
+      "targetHours": "348.31",
+      "lowerTolerancePercent": "30.32",
+      "upperTolerancePercent": "112.65",
+      "hourlyRate": "688.91",
+      "fixedFee": "39063.24",
+      "fixedFeeMode": "gross",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "3255270",
+      "vatCents": "651054",
+      "totalGrossCents": "3906324",
+      "lowerHourUnits": "24270",
+      "upperHourUnits": "74068"
+    }
+  },
+  {
+    "hours": "337",
+    "parameters": {
+      "targetHours": "356.94",
+      "lowerTolerancePercent": "88.33",
+      "upperTolerancePercent": "177.72",
+      "hourlyRate": "667.07",
+      "fixedFee": "65659.67",
+      "fixedFeeMode": "net",
+      "vatPercent": "10"
+    },
+    "expected": {
+      "totalNetCents": "6565967",
+      "vatCents": "656597",
+      "totalGrossCents": "7222564",
+      "lowerHourUnits": "4165",
+      "upperHourUnits": "99129"
+    }
+  },
+  {
+    "hours": "628.9",
+    "parameters": {
+      "targetHours": "389.02",
+      "lowerTolerancePercent": "43.72",
+      "upperTolerancePercent": "295.33",
+      "hourlyRate": "492.94",
+      "fixedFee": "128570.07",
+      "fixedFeeMode": "net",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "12857007",
+      "vatCents": "2571401",
+      "totalGrossCents": "15428408",
+      "lowerHourUnits": "21894",
+      "upperHourUnits": "153791"
+    }
+  },
+  {
+    "hours": "470.92",
+    "parameters": {
+      "targetHours": "133.7",
+      "lowerTolerancePercent": "1.72",
+      "upperTolerancePercent": "186.96",
+      "hourlyRate": "179.81",
+      "fixedFee": "51225.44",
+      "fixedFeeMode": "gross",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "5819916",
+      "vatCents": "1193083",
+      "totalGrossCents": "7012999",
+      "lowerHourUnits": "13140",
+      "upperHourUnits": "38367"
+    }
+  },
+  {
+    "hours": "674.91",
+    "parameters": {
+      "targetHours": "137.2",
+      "lowerTolerancePercent": "17.88",
+      "upperTolerancePercent": "48.07",
+      "hourlyRate": "51.57",
+      "fixedFee": "58110.58",
+      "fixedFeeMode": "net",
+      "vatPercent": "10"
+    },
+    "expected": {
+      "totalNetCents": "8243924",
+      "vatCents": "824392",
+      "totalGrossCents": "9068316",
+      "lowerHourUnits": "11267",
+      "upperHourUnits": "20315"
+    }
+  },
+  {
+    "hours": "138.27",
+    "parameters": {
+      "targetHours": "350.33",
+      "lowerTolerancePercent": "82.74",
+      "upperTolerancePercent": "155.34",
+      "hourlyRate": "468.94",
+      "fixedFee": "109065.57",
+      "fixedFeeMode": "net",
+      "vatPercent": "1"
+    },
+    "expected": {
+      "totalNetCents": "10906557",
+      "vatCents": "109066",
+      "totalGrossCents": "11015623",
+      "lowerHourUnits": "6047",
+      "upperHourUnits": "89453"
+    }
+  },
+  {
+    "hours": "493.01",
+    "parameters": {
+      "targetHours": "231.7",
+      "lowerTolerancePercent": "44.33",
+      "upperTolerancePercent": "192.93",
+      "hourlyRate": "89.6",
+      "fixedFee": "61593.1",
+      "fixedFeeMode": "gross",
+      "vatPercent": "1"
+    },
+    "expected": {
+      "totalNetCents": "6098327",
+      "vatCents": "60983",
+      "totalGrossCents": "6159310",
+      "lowerHourUnits": "12899",
+      "upperHourUnits": "67872"
+    }
+  },
+  {
+    "hours": "21.68",
+    "parameters": {
+      "targetHours": "384.59",
+      "lowerTolerancePercent": "23.96",
+      "upperTolerancePercent": "114.4",
+      "hourlyRate": "344.97",
+      "fixedFee": "135598.55",
+      "fixedFeeMode": "net",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "4219447",
+      "vatCents": "843889",
+      "totalGrossCents": "5063336",
+      "lowerHourUnits": "29244",
+      "upperHourUnits": "82456"
+    }
+  },
+  {
+    "hours": "206.04",
+    "parameters": {
+      "targetHours": "308.66",
+      "lowerTolerancePercent": "56.75",
+      "upperTolerancePercent": "73.95",
+      "hourlyRate": "104.58",
+      "fixedFee": "63662.88",
+      "fixedFeeMode": "net",
+      "vatPercent": "0"
+    },
+    "expected": {
+      "totalNetCents": "6366288",
+      "vatCents": "0",
+      "totalGrossCents": "6366288",
+      "lowerHourUnits": "13350",
+      "upperHourUnits": "53691"
+    }
+  },
+  {
+    "hours": "445.69",
+    "parameters": {
+      "targetHours": "101.37",
+      "lowerTolerancePercent": "43.97",
+      "upperTolerancePercent": "223.91",
+      "hourlyRate": "574.37",
+      "fixedFee": "136270.19",
+      "fixedFeeMode": "gross",
+      "vatPercent": "8"
+    },
+    "expected": {
+      "totalNetCents": "19357268",
+      "vatCents": "1548581",
+      "totalGrossCents": "20905849",
+      "lowerHourUnits": "5680",
+      "upperHourUnits": "32835"
+    }
+  },
+  {
+    "hours": "620.23",
+    "parameters": {
+      "targetHours": "64.72",
+      "lowerTolerancePercent": "57.65",
+      "upperTolerancePercent": "278.23",
+      "hourlyRate": "730.85",
+      "fixedFee": "48360.58",
+      "fixedFeeMode": "net",
+      "vatPercent": "0"
+    },
+    "expected": {
+      "totalNetCents": "32275090",
+      "vatCents": "0",
+      "totalGrossCents": "32275090",
+      "lowerHourUnits": "2741",
+      "upperHourUnits": "24479"
+    }
+  },
+  {
+    "hours": "525.2",
+    "parameters": {
+      "targetHours": "325.81",
+      "lowerTolerancePercent": "9.53",
+      "upperTolerancePercent": "224.32",
+      "hourlyRate": "244.21",
+      "fixedFee": "88259.69",
+      "fixedFeeMode": "net",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "8825969",
+      "vatCents": "1765194",
+      "totalGrossCents": "10591163",
+      "lowerHourUnits": "29476",
+      "upperHourUnits": "105667"
+    }
+  },
+  {
+    "hours": "537.25",
+    "parameters": {
+      "targetHours": "211.65",
+      "lowerTolerancePercent": "42.65",
+      "upperTolerancePercent": "237.81",
+      "hourlyRate": "61.58",
+      "fixedFee": "39401.67",
+      "fixedFeeMode": "gross",
+      "vatPercent": "10"
+    },
+    "expected": {
+      "totalNetCents": "3581970",
+      "vatCents": "358197",
+      "totalGrossCents": "3940167",
+      "lowerHourUnits": "12138",
+      "upperHourUnits": "71497"
+    }
+  },
+  {
+    "hours": "0",
+    "parameters": {
+      "targetHours": "273.14",
+      "lowerTolerancePercent": "45.3",
+      "upperTolerancePercent": "221.95",
+      "hourlyRate": "88.45",
+      "fixedFee": "56350.06",
+      "fixedFeeMode": "net",
+      "vatPercent": "18"
+    },
+    "expected": {
+      "totalNetCents": "0",
+      "vatCents": "0",
+      "totalGrossCents": "0",
+      "lowerHourUnits": "14941",
+      "upperHourUnits": "87937"
+    }
+  },
+  {
+    "hours": "152.24",
+    "parameters": {
+      "targetHours": "178.78",
+      "lowerTolerancePercent": "21.93",
+      "upperTolerancePercent": "155.67",
+      "hourlyRate": "516.3",
+      "fixedFee": "37058.3",
+      "fixedFeeMode": "net",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "3705830",
+      "vatCents": "759695",
+      "totalGrossCents": "4465525",
+      "lowerHourUnits": "13957",
+      "upperHourUnits": "45709"
+    }
+  },
+  {
+    "hours": "438.69",
+    "parameters": {
+      "targetHours": "260.55",
+      "lowerTolerancePercent": "94.58",
+      "upperTolerancePercent": "28.1",
+      "hourlyRate": "634.99",
+      "fixedFee": "73886.56",
+      "fixedFeeMode": "gross",
+      "vatPercent": "10"
+    },
+    "expected": {
+      "totalNetCents": "13379910",
+      "vatCents": "1337991",
+      "totalGrossCents": "14717901",
+      "lowerHourUnits": "1412",
+      "upperHourUnits": "33376"
+    }
+  },
+  {
+    "hours": "363.65",
+    "parameters": {
+      "targetHours": "377.73",
+      "lowerTolerancePercent": "8.6",
+      "upperTolerancePercent": "5.92",
+      "hourlyRate": "656.69",
+      "fixedFee": "93842.22",
+      "fixedFeeMode": "net",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "9384222",
+      "vatCents": "1876844",
+      "totalGrossCents": "11261066",
+      "lowerHourUnits": "34525",
+      "upperHourUnits": "40009"
+    }
+  },
+  {
+    "hours": "23.36",
+    "parameters": {
+      "targetHours": "320.87",
+      "lowerTolerancePercent": "4.43",
+      "upperTolerancePercent": "126.69",
+      "hourlyRate": "439.03",
+      "fixedFee": "134563.19",
+      "fixedFeeMode": "net",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "1018599",
+      "vatCents": "208813",
+      "totalGrossCents": "1227412",
+      "lowerHourUnits": "30666",
+      "upperHourUnits": "72738"
+    }
+  },
+  {
+    "hours": "408.26",
+    "parameters": {
+      "targetHours": "243.73",
+      "lowerTolerancePercent": "62.08",
+      "upperTolerancePercent": "299.33",
+      "hourlyRate": "228.25",
+      "fixedFee": "137596.94",
+      "fixedFeeMode": "gross",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "11418833",
+      "vatCents": "2340861",
+      "totalGrossCents": "13759694",
+      "lowerHourUnits": "9242",
+      "upperHourUnits": "97329"
+    }
+  },
+  {
+    "hours": "70.63",
+    "parameters": {
+      "targetHours": "256.21",
+      "lowerTolerancePercent": "50.12",
+      "upperTolerancePercent": "130.2",
+      "hourlyRate": "37.7",
+      "fixedFee": "102989.65",
+      "fixedFeeMode": "net",
+      "vatPercent": "20"
+    },
+    "expected": {
+      "totalNetCents": "10083434",
+      "vatCents": "2016687",
+      "totalGrossCents": "12100121",
+      "lowerHourUnits": "12780",
+      "upperHourUnits": "58980"
+    }
+  },
+  {
+    "hours": "243.6",
+    "parameters": {
+      "targetHours": "56.34",
+      "lowerTolerancePercent": "57.1",
+      "upperTolerancePercent": "268.37",
+      "hourlyRate": "359.97",
+      "fixedFee": "109292.86",
+      "fixedFeeMode": "net",
+      "vatPercent": "20.5"
+    },
+    "expected": {
+      "totalNetCents": "12227338",
+      "vatCents": "2506604",
+      "totalGrossCents": "14733942",
+      "lowerHourUnits": "2417",
+      "upperHourUnits": "20754"
+    }
+  },
+  {
+    "hours": "207.19",
+    "parameters": {
+      "targetHours": "38.04",
+      "lowerTolerancePercent": "89.19",
+      "upperTolerancePercent": "120.74",
+      "hourlyRate": "90.86",
+      "fixedFee": "28587",
+      "fixedFeeMode": "gross",
+      "vatPercent": "1"
+    },
+    "expected": {
+      "totalNetCents": "3949973",
+      "vatCents": "39500",
+      "totalGrossCents": "3989473",
+      "lowerHourUnits": "411",
+      "upperHourUnits": "8397"
+    }
+  }
+]
