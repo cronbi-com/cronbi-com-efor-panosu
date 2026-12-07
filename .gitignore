@@ -1,0 +1,34 @@
+# Yerel işletim sistemi ve editör dosyaları
+.DS_Store
+.idea/
+.vscode/
+
+# Kimlik bilgileri ve yerel yapılandırma
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+kisiler.json
+
+# Bağımlılıklar ve üretilen çıktılar
+node_modules/
+dist/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+coverage/
+*.log
+
+# Yerel Supabase durumu, veri dışa aktarımları ve test çıktıları
+supabase/.temp/
+supabase/.branches/
+backups/
+exports/
+*.dump
+playwright-report/
+test-results/
+.playwright-cli/
