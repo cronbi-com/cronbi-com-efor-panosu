@@ -1,6 +1,6 @@
 # V2 geliştirme fazları
 
-Durum: Kullanıcı faz sırasını ve Faz 0 başlangıcını onayladı. Her geliştirme fazının ayrıntılı kapsamı başlangıcında ayrıca açıklanacak. Faz 0 commit/push tamamlandı. Faz 1 yerel olarak uygulandı ve doğrulandı; kullanıcı teslim incelemesi ve commit/push bekleniyor. Uzak veritabanı değişikliği ve yayın yapılmadı.
+Durum: Kullanıcı faz sırasını ve Faz 0 başlangıcını onayladı. Her geliştirme fazının ayrıntılı kapsamı başlangıcında ayrıca açıklanacak. Faz 0 commit/push tamamlandı. Faz 1 kullanıcı tarafından 4851178 ve 6d6c1f9 ile commit edilip v2-gelistirme dalına gönderildi ve doğrulandı. Faz 2 kapsamı onaylandı; sunucu/SQL ve test dosyaları hazırlandı. Gerçek yerel Auth, yarış ve Edge runtime kontrolleri geçti. Faz 2 teslim raporu hazır; kullanıcı incelemesi ve faz commit/push işlemleri bekleniyor. Supabase MCP kullanılmıyor; bulut kurulumunu kullanıcı yapacak. Uzak veritabanı değişikliği ve yayın yapılmadı.
 
 ## Faz 0 — Başlangıç kaydı
 

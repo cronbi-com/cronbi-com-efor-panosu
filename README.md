@@ -4,10 +4,10 @@ Plane görevlerinden saat bazlı efor hesaplama, ücret farkı ve KDV dökümü 
 
 ## Durum
 
-V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Web arayüzü, veritabanı şeması, gerçek servis bağlantıları ve yayın iş akışları henüz eklenmedi. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
+V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Web arayüzü, gerçek veri bağlantıları ve yayın henüz hazır değil. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
 
 - GitHub reposu: `cronbi-com/cronbi-com-efor-panosu`
-- Supabase: CronBI organizasyonunda aynı adlı proje oluşturuldu; uygulama bağlantısı henüz kurulmadı.
+- Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; buluta uygulama kurulmadı. Yerel entegrasyon doğrulandı.
 - Planlanan yapı: GitHub Pages üzerinde arayüz, Supabase Auth ve PostgreSQL ile giriş ve kalıcı kayıt, GitHub Actions ile periyodik Plane aktarımı.
 - Faz sırası onaylandı; her geliştirme fazının ayrıntılı kapsamı başlangıcında açıklanacak. Mevcut V1 uygulaması ve Kasım 2026 arşivi korunacak.
 
@@ -18,6 +18,11 @@ V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. 
 - [Faz 1 kapsamı ve kabul senaryoları](docs/FAZ-1-KAPSAM.md)
 - [Hesap çekirdeği veri sözleşmesi](docs/VERI-SOZLESMESI.md)
 - [Faz 1 teslim raporu](docs/FAZ-1-TESLIM.md)
+- [Faz 2 kapsamı](docs/FAZ-2-KAPSAM.md)
+- [Yerel Supabase doğrulama adımları](docs/YEREL-SUPABASE.md)
+- [Sunucu API sözleşmesi](docs/SUNUCU-API.md)
+- [Faz 2 doğrulama sonucu](docs/FAZ-2-DOGRULAMA.md)
+- [Faz 2 teslim raporu](docs/FAZ-2-TESLIM.md)
 
 ## Çalışma yöntemi
 
@@ -32,7 +37,7 @@ npm ci --ignore-scripts
 npm run check
 ```
 
-`check`: biçim kontrolü → TypeScript tip kontrolü → testler. Ayrı çalıştırmak için `npm run format:check`, `npm run typecheck` veya `npm test` kullanılabilir. Testler Plane/Supabase bağlantısı, parola veya gerçek kişi verisi istemez.
+`check`: biçim kontrolü → TypeScript tip kontrolü → çekirdek/servis testleri → gömülü PostgreSQL şema/işlem testleri. Gerçek Supabase Auth/Edge ve ayrı bağlantı yarış testleri için YEREL-SUPABASE.md adımları ayrıca uygulanır. Ayrı çalıştırmak için `npm run format:check`, `npm run typecheck` veya `npm test` kullanılabilir. `npm run check` gerçek servis bağlantısı veya kişi verisi istemez. Ayrı bütünleşme testleri yalnız yerel Supabase ve sentetik kimlikleri kullanır.
 
 Bu aşamada tarayıcıda açılan gerçek uygulama veya `dev` sunucusu yoktur. Hesap fonksiyonları `src/domain/`, sentetik senaryolar `tests/` altındadır.
 
@@ -40,4 +45,4 @@ Bu aşamada tarayıcıda açılan gerçek uygulama veya `dev` sunucusu yoktur. H
 
 Bu repo herkese açıktır. Gerçek çalışan listeleri, ücretler, Plane verileri, dönem dökümleri, veritabanı parolası ve gizli anahtarlar kaynak koda veya yayın paketine eklenmez. Gerçek veriler Supabase erişim kurallarıyla korunur; otomasyon sırları GitHub Actions Secrets içinde tutulur.
 
-Yerel gizli yapılandırma `.env` dosyalarında tutulur. Gerekli değişken adları belirlendiğinde, yalnız boş örnek değerler içeren `.env.example` eklenir. `.gitignore` tek başına güvenlik sınırı değildir; her gönderimde dosyalar kontrol edilir.
+Yerel gizli yapılandırma `.env` dosyalarında tutulur. Gerekli değişken adları boş değerlerle `.env.example` içinde belgelenmiştir. `.gitignore` tek başına güvenlik sınırı değildir; her gönderimde dosyalar kontrol edilir.
