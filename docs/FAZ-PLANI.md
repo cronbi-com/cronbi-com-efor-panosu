@@ -1,6 +1,6 @@
 # V2 geliştirme fazları
 
-Durum: Kullanıcı faz sırasını ve Faz 0 başlangıcını onayladı. Her geliştirme fazının ayrıntılı kapsamı başlangıcında ayrıca açıklanacak. Faz 0 commit/push tamamlandı. Faz 1 kullanıcı tarafından 4851178 ve 6d6c1f9 ile commit edilip v2-gelistirme dalına gönderildi ve doğrulandı. Faz 2 kapsamı onaylandı; sunucu/SQL ve test dosyaları hazırlandı. Gerçek yerel Auth, yarış ve Edge runtime kontrolleri geçti. Faz 2 teslim raporu hazır; kullanıcı incelemesi ve faz commit/push işlemleri bekleniyor. Supabase MCP kullanılmıyor; bulut kurulumunu kullanıcı yapacak. Uzak veritabanı değişikliği ve yayın yapılmadı.
+Durum: Kullanıcı faz sırasını ve Faz 0 başlangıcını onayladı. Her geliştirme fazının ayrıntılı kapsamı başlangıcında ayrıca açıklanacak. Faz 0 commit/push tamamlandı. Faz 1 kullanıcı tarafından 4851178 ve 6d6c1f9 ile commit edilip v2-gelistirme dalına gönderildi ve doğrulandı. Faz 2 yerel olarak doğrulandı; kullanıcı 8c12020, ec1edb9 ve fe24a2c commitlerini v2-gelistirme dalına gönderdi ve eşleşme doğrulandı. Faz 3 kapsamı hazır. Kullanıcının istediği ek denetim ve düzeltmeler tamamlandı; sonuçlar docs/FAZ-2-DENETIM.md içindedir. Sonraki uygulama adımı Faz 3 servis ekleri ve ekranlardır. Supabase MCP kullanılmıyor; bulut kurulumunu kullanıcı yapacak. Uzak veritabanı değişikliği ve yayın yapılmadı.
 
 ## Faz 0 — Başlangıç kaydı
 
@@ -26,6 +26,10 @@ Onaylı görsel sistem korunarak gerçek arayüz geliştirilir. Ücret formları
 
 Kabul: Çalışan dökümü inceler; yönetici ayarı değiştirir, etkisini görür ve kaydeder. Yükleniyor/hata/boş durumları, kaydedilmemiş form koruması, klavye kullanımı, mobil yerleşim ve WCAG 2.2 AA kapsamındaki ilgili kontroller sınanır. Otomatik denetim tek başına uygunluk sertifikası olarak sunulmaz.
 
+## Faz 3 sonu — Bulut Supabase kurulumu
+
+Yerel ekranlar ve testler kabul edilip faz commitleri tamamlandıktan sonra, gerçek veri aktarımından önce yapılır. Kullanıcı migration SQL'leri, Auth ayarları/hesapları, rol bağları, secrets ve Edge deploy adımlarını tek tek uygular. MCP kullanılmaz. Boş ortam giriş/yetki kontrolü yapılır; gerçek veri geçişi tamamlanana kadar dönem kesinleştirme hazır işareti kapalı kalır.
+
 ## Faz 4 — Plane aktarımı ve dönem geçişi
 
 Gece aktarımı ve gerektiğinde elle yenileme hazırlanır. Kaynak veri hatası veya yarım kalan aktarım mevcut doğru dökümü bozmaz. V1'in güncel kaynağı ve Kasım arşivi doğrulanır; yeniden sayımı engelleyen geçmiş görev kaydı korunur. Aralık geçişi gerçek görevlerle karşılaştırılır.
@@ -34,7 +38,7 @@ Kabul: Tekrar aktarım çift kayıt üretmez; silinen/değişen görevler açık
 
 ## Faz 5 — Uçtan uca doğrulama ve yayın
 
-Girişten kesinleştirmeye tam akış; yetki atlatma, eşzamanlılık, kuruş hesabı, mobil ve erişilebilirlik kontrol edilir. Yedekleme/geri yükleme ve yayın geri alma adımları belgelenir. GitHub Pages yayını, Supabase adres ayarları ve Actions Secrets kurulumu kullanıcıyla ilerletilir.
+Girişten kesinleştirmeye tam akış; yetki atlatma, eşzamanlılık, kuruş hesabı, mobil ve erişilebilirlik kontrol edilir. Yedekleme/geri yükleme ve yayın geri alma adımları belgelenir. GitHub Pages yayını ve son üretim adres/köken ayarları kullanıcıyla ilerletilir. Supabase temel kurulumu Faz 3 sonunda, aktarım secrets/otomasyonu Faz 4 içinde yapılmış olur.
 
 Kabul: Test raporu ve veri karşılaştırması incelenir. Kullanıcı onayından sonra PR main ile birleştirilir ve yayın yapılır. V1, yeni sistemin doğrulanması tamamlanana kadar korunur.
 

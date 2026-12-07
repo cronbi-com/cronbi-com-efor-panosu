@@ -58,4 +58,6 @@ Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları 
 - Her parametre sürümü, kendi kapsamının tam alan haritasıdır. Boş kişisel harita istisnayı kaldırır; sıfır tutar istisnayı kaldırmaz. Sabit ücretin giriş biçimi tutarın kendi kaynağından gelir.
 - Sıfır saat hizmet bedeli sıfırdır; geçmiş mutabakat düzeltmeleri ayrı para kalemidir ve saat üretmez.
 - Son inceleme: hiç görevi olmayan çalışanlar, yönetilen çalışan listesi sağlandığında 0 saat sonuçta yer alır. Süre dışı üst görev için boylandırma istenmez; atama uyarısı tek başına kapanışı engellemez.
+- Son denetim: tüm tarihleri eksik tamamlanmış görev ilk açık ayda kontrol edilir; hesap ayı veya saati uydurulmaz. Süreli yaprak görevde eksik tarih kapanışı engeller. Etiketsiz görevlerin çalışan bildirimi kuralı değişmez.
+- Son denetim: hedef ayda hesap kadrosuna girmeyen kişiye ait parasal düzeltme sessizce atlanamaz; kadro/düzeltme çözülene kadar kapanış engellenir.
 - Son inceleme: KDV dahil girilen bazı tutarlar nete çevrilip net üzerinden KDV hesaplandığında bir kuruş fark üretebilir. İstenen brüt tutar ve dönüşüm farkı sonuçta ayrı döner; fark sıfır değilse otomatik kesinleştirme engeli vardır. Faz 3'te ücret önizlemesi bu durumu açıkça gösterecek; sessiz tutar değişikliği yapılmayacak.

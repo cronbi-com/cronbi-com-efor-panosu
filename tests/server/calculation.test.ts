@@ -25,3 +25,20 @@ test("tamamlanan hesap ilgili engelleri ve görev kimliklerini taşır", () => {
   ]);
   assert.equal(result.countedTaskKeys.length, 1);
 });
+test("kadro dışında kalan kişinin düzeltmesi sessizce atlanıp ay kapatılamaz", () => {
+  const s = state();
+  s.adjustments.push({
+    id: "adjustment-a",
+    member_id: "inactive-person",
+    source_month: "2026-11",
+    target_month: "2026-12",
+    amount_net: "100",
+    direction: "credit",
+    reason: "Geçmiş fark",
+    agreed: true,
+  });
+  const result = computeReview(s, "2026-12");
+  assert.ok(
+    result.blockers.includes("adjustment-a:adjustment_member_not_active"),
+  );
+});

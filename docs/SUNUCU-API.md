@@ -1,6 +1,6 @@
 # Sunucu API sözleşmesi — Faz 2
 
-Durum: Yerel uygulama dosyaları hazır; gerçek Supabase bütünleşme doğrulaması henüz tamamlanmadı. Üretim endpoint'i yayınlanmadı.
+Durum: Faz 2 yerel Auth, PostgreSQL yarış ve Edge smoke doğrulamaları tamamlandı; kullanıcı commitleriyle gönderildi. Üretim endpoint'i yayınlanmadı. Faz 3 için önerilen bağlantı ekleri FAZ-3-KAPSAM.md içindedir; henüz uygulanmadı.
 
 Giriş noktası `supabase/functions/efor-api/index.ts`. İş kuralları `src/server` ve aynı `src/domain` kaynaklarından gelir; ücret formülünün ayrı SQL/istemci kopyası yoktur. Supabase CLI, functions dizini dışındaki modülleri de paylaşabilir: https://supabase.com/changelog/33613-deploy-edge-functions-from-cli-without-needing-docker-import-files-outside-of-supabase-directory
 
@@ -46,7 +46,7 @@ Bilinmeyen alanlar reddedilir. Ücret/kural doğrulaması kesin ondalık sözle�
 - Ortak durum satırı tüm hesap girdisi yazmalarını sıralar. Önizleme kaydı, hesaplanan girdi sürümüyle eşleşmelidir.
 - Yönetici yalnız reviewId ve niyetini gönderir; tarayıcının gönderdiği fatura toplamı kullanılmaz.
 - Takvim ayı bitmiş, daha eski açık ay kapanmış, aktarım başarılı ve geçmiş kimlik geçişi hazır olmalıdır.
-- Negatif toplam, KDV net/brüt dönüşüm farkı ve bloklayan görev kontrolleri kapanışı engeller.
+- Negatif toplam, KDV net/brüt dönüşüm farkı, hesap kadrosu dışında kalan kişiye ait düzeltme ve bloklayan görev kontrolleri kapanışı engeller. Tarihi tamamen eksik tamamlanmış süreli yaprak görev ilk açık ayın kontrolüne alınır; tarih veya saat tahmin edilmez.
 - Döküm, global paid_tasks, dönem kilidi ve audit tek transaction'dır. Tekrar aynı requestKey/actor/review aynı sonucu döndürür; farklı içerikle anahtar tekrarı reddedilir.
 - Kaynak aktarımı veya ayar değişikliği eskimiş önizlemeyi geçersiz kılar. İki yönetici sekmesiyle yarış da sürüm/kilit kontrolünden geçer.
 - Ham çekim bulunmasa da kapalı ay kaydedilmiş dökümden okunur. Kasım V1 dökümü yeni çekirdekle hesaplanmaz.

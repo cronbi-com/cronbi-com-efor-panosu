@@ -49,7 +49,9 @@ async function readBody(
     !request.headers
       .get("content-type")
       ?.toLowerCase()
-      .startsWith("application/json")
+      .split(";", 1)[0]
+      ?.trim()
+      .match(/^application\/json$/)
   )
     throw new ServiceError("json_required", 415);
   if (Number(request.headers.get("content-length") ?? "0") > maxBytes)
@@ -172,11 +174,12 @@ export function createApi(
           const runId = uuid(body.runId);
           if (body.errorCode !== undefined) {
             if (
+              typeof body.errorCode !== "string" ||
               ![
                 "source_fetch_failed",
                 "invalid_source",
                 "interrupted",
-              ].includes(String(body.errorCode))
+              ].includes(body.errorCode)
             )
               throw new DomainError("invalid_source_error");
             return respond(

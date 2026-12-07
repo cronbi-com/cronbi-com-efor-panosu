@@ -206,6 +206,21 @@ test("hatalı aktarım kapatılır, eski kaynak başarı gibi sunulmaz", async (
   assert.equal(response.status, 400);
   assert.equal(f.calls.at(-1)!.parameters.error_code, "invalid_source");
 });
+test("aktarım hata kodu dizi olarak gönderilemez", async () => {
+  const f = fixture();
+  const response = await f.api(
+    req(
+      "ingest-finish",
+      {
+        runId: "11111111-1111-4111-8111-111111111111",
+        errorCode: ["interrupted"],
+      },
+      { "x-efor-ingest-key": f.options.ingestSecret },
+    ),
+  );
+  assert.equal(response.status, 400);
+  assert.equal(f.calls.length, 0);
+});
 test("eski sürümle önizleme hesaplanıp kaydedilmez", async () => {
   const f = fixture();
   assert.equal(
@@ -268,9 +283,59 @@ for (const command of [
   },
   { type: "save_title", name: "Title", appRole: "admin" },
   { type: "open_period", month: "2026-11" },
+  {
+    type: "save_parameter",
+    scope: "title",
+    scopeRef: "11111111-1111-4111-8111-111111111111",
+    effectiveMonth: "2026-12",
+    values: { fixedFee: "100", fixedFeeMode: ["net"] },
+  },
+  {
+    type: "save_adjustment",
+    memberId: "p",
+    sourceMonth: "2026-11",
+    targetMonth: "2026-12",
+    amountNet: "5",
+    direction: ["credit"],
+    reason: "X",
+    agreed: true,
+  },
 ])
   test(`hatalı komut reddedilir: ${JSON.stringify(command)}`, () =>
     assert.throws(() => validateCommand(command)));
+test("JSON medya türü benzer metinlerle taklit edilemez; charset kabul edilir", async () => {
+  const f = fixture();
+  assert.equal(
+    (
+      await f.api(
+        req(
+          "board",
+          { month: "2026-12" },
+          {
+            authorization: "Bearer valid",
+            "content-type": "application/jsonx",
+          },
+        ),
+      )
+    ).status,
+    415,
+  );
+  assert.equal(
+    (
+      await f.api(
+        req(
+          "board",
+          { month: "2026-12" },
+          {
+            authorization: "Bearer valid",
+            "content-type": "application/json; charset=utf-8",
+          },
+        ),
+      )
+    ).status,
+    200,
+  );
+});
 test("sıfır kişisel fiyat ve boş istisna silme korunur", () => {
   assert.deepEqual(
     validateCommand({

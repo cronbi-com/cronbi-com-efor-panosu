@@ -247,6 +247,23 @@ test("target_date önceliği ve completed_at İstanbul dönüşümü", () => {
   );
   assert.equal(r.hoursUnits, "600");
 });
+test("tamamen tarihsiz tamamlanmış iş yalnız ilk açık ayda kontrol ister", () => {
+  const input = snapshot(
+    item("1", { start_date: null, target_date: null, completed_at: null }),
+  );
+  const first = buildMonthlyLedger(input, "2026-12", {
+    ...context,
+    staffMemberIds: ["person-a"],
+  });
+  assert.equal(first.controls.length, 1);
+  assert.deepEqual(first.controls[0]!.reasons, ["missing_completion_date"]);
+  assert.equal(first.controls[0]!.blocking, true);
+  assert.equal(first.people[0]!.hoursUnits, "0");
+  assert.equal(
+    buildMonthlyLedger(input, "2027-01", context).controls.length,
+    0,
+  );
+});
 test("tarihsiz tamamlanmış süreli iş kontrol ister; etiketsiz iş yöneticiye eklenmez", () => {
   const r = ledger(
     item("1", { target_date: null, completed_at: null }),

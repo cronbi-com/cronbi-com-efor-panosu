@@ -72,6 +72,12 @@ export function computeReview(state: StoredState, month: string) {
     };
   });
   const blockers: string[] = [];
+  for (const adjustment of state.adjustments)
+    if (
+      adjustment.target_month === month &&
+      !active.some((person) => person.member_id === adjustment.member_id)
+    )
+      blockers.push(`${adjustment.id}:adjustment_member_not_active`);
   if (state.sourceStatus !== "success") blockers.push("source_not_ready");
   if (!state.migrationReady) blockers.push("migration_not_ready");
   if (month >= state.currentMonth) blockers.push("month_not_ended");

@@ -17,6 +17,78 @@ async function sqlFailure(action: () => Promise<unknown>, message: string) {
   );
 }
 
+test("başarılı aktarımın boş veya farklı gövdeli tekrarı başarı sayılmaz", async () => {
+  const db = await memoryDatabase();
+  try {
+    const rpc = await seed(db);
+    const s = await rpc.rpc<StoredState>("efor_state", { actor: ADMIN });
+    for (const payload of [null, {}])
+      await sqlFailure(
+        () =>
+          rpc.rpc("efor_finish_import", {
+            run_id: s.sourceRunId,
+            source_payload: payload,
+            error_code: null,
+          }),
+        "idempotency_conflict",
+      );
+    const replay = await rpc.rpc<{ status: string }>("efor_finish_import", {
+      run_id: s.sourceRunId,
+      source_payload: s.source,
+      error_code: null,
+    });
+    assert.equal(replay.status, "success");
+    const after = await rpc.rpc<StoredState>("efor_state", { actor: ADMIN });
+    assert.equal(after.revision, s.revision);
+    assert.deepEqual(after.source, s.source);
+  } finally {
+    await db.close();
+  }
+});
+
+test("kadro dışı düzeltme kesinleştirmeyi engeller; hiçbir ödeme kaydı yazılmaz", async () => {
+  const db = await memoryDatabase();
+  try {
+    const rpc = await seed(db);
+    await db.exec(
+      "insert into efor_private.adjustments(member_id,source_month,target_month,amount_net,direction,reason,agreed) values('person-b','2026-11','2026-12','100','credit','Historical correction',true); update efor_private.staff set excluded=true where member_id='person-b';",
+    );
+    const s = await rpc.rpc<StoredState>("efor_state", { actor: ADMIN });
+    const payload = computeReview(s, "2026-12");
+    assert.ok(
+      payload.blockers.some((code) =>
+        code.endsWith(":adjustment_member_not_active"),
+      ),
+    );
+    const review = await rpc.rpc<{ reviewId: string }>("efor_save_review", {
+      actor: ADMIN,
+      expected_revision: s.revision,
+      target_month: "2026-12",
+      computed_payload: payload,
+    });
+    await sqlFailure(
+      () =>
+        rpc.rpc("efor_finalize", {
+          actor: ADMIN,
+          expected_revision: s.revision,
+          review_id: review.reviewId,
+          request_key: "33333333-3333-4333-8333-333333333333",
+          meeting_confirmed: true,
+        }),
+      "calculation_blocked",
+    );
+    const after = await rpc.rpc<StoredState>("efor_state", { actor: ADMIN });
+    assert.equal(
+      after.periods.find((p) => p.month === "2026-12")!.status,
+      "open",
+    );
+    assert.deepEqual(after.paidTaskKeys, []);
+    assert.equal(after.revision, s.revision);
+  } finally {
+    await db.close();
+  }
+});
+
 test("SQL migration, RLS ve RPC izinleri gerçek Postgres motorunda", async () => {
   const db = await memoryDatabase();
   try {

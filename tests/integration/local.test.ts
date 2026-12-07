@@ -331,6 +331,58 @@ test("iki eşzamanlı aynı istek bir kesin döküm ve bir görev ödemesi üret
   }
 });
 
+test("gerçek PostgreSQL boş aktarım tekrarını ve kadro dışı düzeltmeyle kapanışı reddeder", async () => {
+  const env = await environment();
+  try {
+    const s = await env.rpc.rpc<StoredState>("efor_state", {
+      actor: env.admin.id,
+    });
+    await assert.rejects(
+      () =>
+        env.rpc.rpc("efor_finish_import", {
+          run_id: s.sourceRunId,
+          source_payload: null,
+          error_code: null,
+        }),
+      (error) =>
+        error instanceof Error && error.message === "idempotency_conflict",
+    );
+    await env.owner.query(
+      "insert into efor_private.adjustments(member_id,source_month,target_month,amount_net,direction,reason,agreed) values('person-b','2026-11','2026-12','100','credit','Historical correction',true); update efor_private.staff set excluded=true where member_id='person-b';",
+    );
+    const reviewResponse = await env.api(
+      request("review", { month: "2026-12", revision: s.revision }),
+    );
+    assert.equal(reviewResponse.status, 200);
+    const review = await reviewResponse.json();
+    assert.ok(
+      review.payload.blockers.some((code: string) =>
+        code.endsWith(":adjustment_member_not_active"),
+      ),
+    );
+    const closing = await env.api(
+      request("finalize", {
+        reviewId: review.reviewId,
+        revision: s.revision,
+        requestKey: crypto.randomUUID(),
+        meetingConfirmed: true,
+      }),
+    );
+    assert.equal(closing.status, 409);
+    assert.deepEqual(await closing.json(), { error: "calculation_blocked" });
+    const after = await env.rpc.rpc<StoredState>("efor_state", {
+      actor: env.admin.id,
+    });
+    assert.equal(
+      after.periods.find((p) => p.month === "2026-12")!.status,
+      "open",
+    );
+    assert.deepEqual(after.paidTaskKeys, []);
+  } finally {
+    await env.close();
+  }
+});
+
 test("iki yönetici sekmesinden farklı kapanış isteğinde yalnız biri geçer", async () => {
   const env = await environment();
   try {

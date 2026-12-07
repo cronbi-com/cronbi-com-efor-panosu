@@ -186,6 +186,10 @@ export function buildMonthlyLedger(
     throw new DomainError("not_open_v2_period");
   const { tasks, members } = normalizeSnapshot(input);
   const choosePeriod = createPeriodSelector(context.periods);
+  const firstOpenMonth = context.periods
+    .filter((period) => period.status === "open")
+    .map((period) => period.month)
+    .sort()[0];
   const memberSet = new Set(members);
   const excluded = new Set(stringList(context.excludedMemberIds ?? []));
   const paid = new Set(stringList(context.paidTaskKeys));
@@ -262,7 +266,7 @@ export function buildMonthlyLedger(
     const startMonth = task.startDate?.slice(0, 7);
     const endMonth = task.targetDate?.slice(0, 7);
     const relevant = completed
-      ? choice.month === month || (undated && startMonth === month)
+      ? choice.month === month || (undated && firstOpenMonth === month)
       : openTask &&
         (startMonth === month ||
           endMonth === month ||

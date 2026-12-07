@@ -113,7 +113,7 @@ export function validateCommand(input: unknown): Record<string, unknown> {
       for (const [key, value] of Object.entries(values)) {
         if (key === "fixedFeeMode") {
           if (
-            !["net", "gross"].includes(String(value)) ||
+            (value !== "net" && value !== "gross") ||
             !Object.hasOwn(values, "fixedFee")
           )
             throw new DomainError("invalid_fee_mode");
@@ -152,7 +152,7 @@ export function validateCommand(input: unknown): Record<string, unknown> {
         sourceMonth >= targetMonth ||
         parseDecimal(c.amountNet as string) === 0n ||
         c.agreed !== true ||
-        !["credit", "debit"].includes(String(c.direction))
+        (c.direction !== "credit" && c.direction !== "debit")
       )
         throw new DomainError("invalid_adjustment");
       return {
