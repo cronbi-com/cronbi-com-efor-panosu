@@ -1,6 +1,6 @@
 # V2 proje kararları
 
-Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları derler. İş kuralları onaylıdır; uygulama ve veritabanı geliştirmesi henüz başlamadı. Buradaki bedeller kural örnekleridir; gerçek çalışan ücretleri değildir.
+Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları derler. İş kuralları onaylıdır; hesap çekirdeği Faz 1 kapsamında yerel olarak uygulandı. Veritabanı ve gerçek arayüz geliştirmesi henüz başlamadı. Buradaki bedeller kural örnekleridir; gerçek çalışan ücretleri değildir.
 
 ## Süre ve ücret hesabı
 
@@ -46,6 +46,16 @@ Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları 
 ## Uygulamada tamamlanacaklar
 
 - Ayrıntılı faz planı, veri modeli, API sözleşmeleri ve eşzamanlı kesinleştirme kontrolleri uygulama öncesinde onaya sunulacak.
-- Çakışan süre etiketlerinin kesin öncelik/engelleme matrisi geliştirme planında açıkça yazılacak.
+- Süre etiketlerinin öncelik/engelleme matrisi Faz 1 kapsamında onaylandı ve uygulandı; ayrıntı FAZ-1-KAPSAM.md içindedir.
 - Eski arşiv ve Aralık görev geçişi gerçek kaynakla doğrulanacak; örnek veriler canlı veri yerine kullanılmayacak.
 - Supabase giriş hesapları, erişim politikaları, yedekleme ve yayın kurulumu henüz yapılmadı.
+
+## Faz 1 kapsam onayı ve uygulama ayrıntıları
+
+- Tek S/M/L yanında eski etiket varsa yeni boy kullanılır. Birden fazla farklı S/M/L sayılmaz; düzeltme kontrolü üretilir. Eski XXL de yeni boylandırma listesine dahildir.
+- Kaynak dönem kapalıysa, henüz ödenmemiş geç iş yalnız sonraki kronolojik ilk açık döneme yerleşir. Kaynak dönem açıksa orada kalır. Uygun dönem yoksa kayıt bekler; kendiliğinden gelecek dönem açılmaz.
+- Tam kuruş ve yüzde bir saat aritmetiği kullanılır. Hedef/tolerans sınırı yüzde bir saate, fark tutarı kuruşa, KDV toplam net üzerinden kuruşa yuvarlanır. Yarım değerler iki yönde sıfırdan uzağa yuvarlanır.
+- Her parametre sürümü, kendi kapsamının tam alan haritasıdır. Boş kişisel harita istisnayı kaldırır; sıfır tutar istisnayı kaldırmaz. Sabit ücretin giriş biçimi tutarın kendi kaynağından gelir.
+- Sıfır saat hizmet bedeli sıfırdır; geçmiş mutabakat düzeltmeleri ayrı para kalemidir ve saat üretmez.
+- Son inceleme: hiç görevi olmayan çalışanlar, yönetilen çalışan listesi sağlandığında 0 saat sonuçta yer alır. Süre dışı üst görev için boylandırma istenmez; atama uyarısı tek başına kapanışı engellemez.
+- Son inceleme: KDV dahil girilen bazı tutarlar nete çevrilip net üzerinden KDV hesaplandığında bir kuruş fark üretebilir. İstenen brüt tutar ve dönüşüm farkı sonuçta ayrı döner; fark sıfır değilse otomatik kesinleştirme engeli vardır. Faz 3'te ücret önizlemesi bu durumu açıkça gösterecek; sessiz tutar değişikliği yapılmayacak.

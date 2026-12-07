@@ -1,6 +1,6 @@
 # V2 geliştirme fazları
 
-Durum: Kullanıcı faz sırasını ve Faz 0 başlangıcını onayladı. Her geliştirme fazının ayrıntılı kapsamı başlangıcında ayrıca açıklanacak. Gerçek geliştirme, uzak veritabanı değişikliği ve yayın henüz başlamadı.
+Durum: Kullanıcı faz sırasını ve Faz 0 başlangıcını onayladı. Her geliştirme fazının ayrıntılı kapsamı başlangıcında ayrıca açıklanacak. Faz 0 commit/push tamamlandı. Faz 1 yerel olarak uygulandı ve doğrulandı; kullanıcı teslim incelemesi ve commit/push bekleniyor. Uzak veritabanı değişikliği ve yayın yapılmadı.
 
 ## Faz 0 — Başlangıç kaydı
 
