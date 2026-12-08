@@ -10,7 +10,7 @@ Tüm uygulama işlemleri POST + application/json kullanır. URL son parçaları 
 
 | Yol | Kim | Girdi / çıktı |
 |---|---|---|
-| login | Giriş denemesi | username/password → access/refresh token, süre ve DB rolü |
+| login | Giriş denemesi | username (kısa ad veya tanımlı e-posta)/password → access/refresh token, süre ve DB rolü |
 | session | Çalışan/yönetici | Rol, revision, currentMonth, periods, sourceStatus ve sourceSyncedAt; ham kaynak, ayarlar ve mail içermez |
 | board | Çalışan/yönetici | month → ortak çalışan panosunun açık veya donmuş dökümü |
 | admin-state | Yönetici | Sürüm, çalışanlar, title'lar, parametreler ve yönetici girdileri |
@@ -26,7 +26,7 @@ Tüm uygulama işlemleri POST + application/json kullanır. URL son parçaları 
 
 CORS yalnız tanımlı kökene izin verir; CORS yetkilendirme yerine kullanılmaz. Yanıtlar no-store olur. JSON boyutu uygulama isteklerinde 64 KiB, aktarımda 10 MiB ile sınırlıdır. Bu sınır gerçek görev boyutuyla Faz 4'te karşılaştırılacak.
 
-Girişte global ve kullanıcı adı bazlı salt'lı SHA-256 sayaçları veritabanında tutulur. İlk politika her sayaç için 10 dakikada 10 denemedir. Kullanıcı yok/yanlış parola/yanlış rol aynı 401 mesajına döner; sınırda 429 döner. Ham IP, parola, token veya iç Auth hata ayrıntısı loglanmaz. Gerçek kullanıcı adları ve mail eşlemesi yalnız Edge secrets içindedir.
+Girişte global ve kullanıcı adı bazlı salt'lı SHA-256 sayaçları veritabanında tutulur. İlk politika her sayaç için 10 dakikada 10 denemedir. Kullanıcı yok/yanlış parola/yanlış rol aynı 401 mesajına döner; sınırda 429 döner. Ham IP, parola, token veya iç Auth hata ayrıntısı loglanmaz. Gerçek kullanıcı adları ve mail eşlemesi yalnız Edge secrets içindedir. Giriş, bu iki hesabın tanımlı kısa adı veya tam e-posta adresiyle yapılabilir; kimlik baş/son boşluğu ve harf boyutu normalize edilir, parola değiştirilmez. İki biçim aynı hesap bazlı deneme sayacını tüketir. Tanımsız e-posta kabul edilmez; rol yine güncel DB hesabından gelir. Çakışan kısa ad/e-posta yapılandırması sunucu başlangıcında reddedilir.
 
 ## Yönetici komutları
 
