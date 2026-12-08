@@ -1,6 +1,6 @@
 # Yayın, yedekleme ve geri dönüş
 
-Bu yönerge GitHub Pages ön yüzünü, panelden yayınlanan Supabase Edge fonksiyonunu ve veritabanı kurtarmasını ayrı yönetir. Yayın öncesi gerçek veritabanı yedeği alındı ve ağ erişimi kapalı, ayrı bir yerel PostgreSQL ortamına geri yüklenerek doğrulandı. Pages yayını ve gece işinin ilk çalışması henüz kabul edilmedi.
+Bu yönerge GitHub Pages ön yüzünü, panelden yayınlanan Supabase Edge fonksiyonunu ve veritabanı kurtarmasını ayrı yönetir. Yayın öncesi gerçek veritabanı yedeği alındı ve ağ erişimi kapalı, ayrı bir yerel PostgreSQL ortamına geri yüklenerek doğrulandı. Pages yayını, kullanıcı tarafından canlı giriş ve ilk GitHub Plane aktarımı doğrulandı. Otomatik veritabanı bakımı ayrıca kurulup ilk çalışması kontrol edilmelidir.
 
 ## Yayın ayarları
 
@@ -30,6 +30,49 @@ Supabase `EFOR_ALLOWED_ORIGIN` değeri yayın adresinin yalnız origin kısmıyl
 8. Son kabulde yayın commit SHA'sı, başarılı Pages/aktarım run bağlantıları ve kullanıcı kabulü git dışında kaydedilir. Son yerel temizlik bu kabulden sonra yapılır.
 
 ## Yedek kapsamı ve doğrulama
+
+### GitHub Actions ile yerel bilgisayarsız bakım
+
+`Veritabanı bakımı` workflow'u her gün Türkiye saatiyle 05:17'de takvimi kontrol eder. 8 Aralık 2026 UTC başlangıcına göre beş günde bir yedek, üç günde bir veritabanı sorgusu çalıştırır. `*/5` veya `*/3` ay günü cron'u kullanılmaz; aralık ay/yıl sınırlarında sıfırlanmaz. Manuel çalıştırmada `all`, `backup` veya `ping` seçilir; ilgili etkinleştirme değişkeni yine `true` olmalıdır. İşler yalnız `main` dalında çalışır, PR'larda üretim sırlarına erişilmez.
+
+Repository Variables:
+
+| Ad                       | Değer                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `EFOR_BACKUP_ENABLED`    | Yedeklemeyi etkinleştirmek için `true`                                                        |
+| `EFOR_KEEPALIVE_ENABLED` | Üç günlük sorguyu etkinleştirmek için `true`                                                  |
+| `EFOR_DB_HOST`           | Connect → Direct → Session pooler host; mevcut proje `aws-0-eu-central-1.pooler.supabase.com` |
+| `EFOR_DB_USER`           | Aynı paneldeki kullanıcı; mevcut proje `postgres.egkfzqzwmpqfiguetoyz`                        |
+
+Repository Secrets:
+
+- `EFOR_DB_PASSWORD`: Supabase **veritabanı parolası**; uygulama giriş şifresi veya API anahtarı değildir.
+- `EFOR_BACKUP_PASSPHRASE`: Parola yöneticisinde üretilmiş en az 32 baytlık güçlü, ayrı yedek açma parolası. Satır sonu içermez. GitHub Secret'tan geri okunamadığı için parola yöneticisinde ayrıca saklanır; kaybolursa eski yedekler açılamaz. Rotasyonda eski yedeklerin parolaları saklanır.
+
+İlk kurulumda **Actions → Veritabanı bakımı → Run workflow → main → all** çalıştırılır. `calendar`, `ping`, `backup` ve artifact yüklemesi başarılı olmalıdır. Yalnız `calendar` yeşil olup diğer işler atlandıysa bakım kurulmuş sayılmaz; etkinleştirme değişkenlerini kontrol edin. İlk şifreli artifact indirilip parola yöneticisindeki parola ile açılarak ayrıca doğrulanır; ardından yerel çalışma klasörü kaldırılabilir. Normal işletim için yerel bilgisayar gerekmez.
+
+Veritabanı bağlantısı sürümü/digest'i sabitlenmiş PostgreSQL 17 aracıyla, Session pooler 5432 üzerinden yapılır. Depodaki herkese açık resmi CA sertifikasının SHA-256 değeri doğrulanır; `verify-full` hem sertifika zincirini hem sunucu adını denetler. Bağlantı oturumları salt okunurdur. Ping, `efor_private.runtime_state` üzerinde gerçek sorgudur; boş HTTP isteği değildir. Parolalar komut argümanlarına veya çıktıya yazılmaz, özel pg_dump/psql hata ayrıntıları loglanmaz.
+
+Yedek `auth`, `public`, `efor_private` şemalarını tek tutarlı `pg_dump` custom snapshot'ında, sahiplik ve ACL'leriyle alır. Rol adları/nitelikleri ve dump SHA-256 içeren manifest pakete eklenir. Dump içindekiler okunarak temel tablolar kontrol edilir. Paket rastgele salt, scrypt (N=32768, r=8, p=1) ve kimlik doğrulamalı Fernet ile şifrelenir; yüklemeden önce açılıp özgün paketle karşılaştırılır. Boyut sınırı 128 MiB'dır; aşılırsa iş başarısız olur. Tam otomatik geri yükleme sınaması yapılmaz; önceki izole geri yükleme kontrolü yeni her yedeğin geri yüklenmiş olduğu anlamına gelmez.
+
+Artifact adı `database-backup-<run_id>-<attempt>`; yalnız `database.tar.gz.enc` ve `SHA256SUMS` yüklenir. Açık dump, manifest, roller veya parolalar artifact'e girmez. Runner geçici açık dosyaları işlem sonunda, şifreli staging dizinini de yüklemeden sonra temizler. Talep edilen saklama süresi **90 gün**; repo/kurum sınırı bunu kısaltabilir. Artifaktlar kalıcı arşiv değildir. Son başarılı yedeğin tarihi düzenli kontrol edilir; çalışma silinirse ilgili artifact de kaybolur. Github schedule gecikebilir/atlanabilir; başarısız işi yeniden çalıştırın veya manuel `backup` başlatın. Public depoda 60 gün repo etkinliği olmazsa GitHub zamanlanmış işleri devre dışı bırakabilir; Actions durumunu kontrol edin.
+
+Şifreli yedeği açmak için geçici bir kurtarma bilgisayarında repoyu indirin, Python sanal ortamında `scripts/backup-requirements.txt` bağımlılığını kurun, artifact ZIP'ini açın ve:
+
+```bash
+shasum -a 256 -c SHA256SUMS
+python scripts/database-maintenance.py decrypt database.tar.gz.enc database.tar.gz
+```
+
+Komut parolayı görünmeden sorar, HMAC doğrulaması geçmezse çıktı üretmez ve mevcut dosyanın üzerine yazmaz. Açılan tar dosyası `application-auth.dump`, `role-names.json`, `manifest.json` içerir. Dump SHA-256 değeri manifestle karşılaştırılır; aşağıdaki uyumlu, ayrı kurtarma hedefi sırası izlenir. Üretime doğrudan restore yapılmaz. Kurtarma bitince açık dosyalar kaldırılır.
+
+Bu otomatik yedek **veritabanı yedeğidir**: Storage nesneleri, Edge secret değerleri ve platform ayarlarını içermez. Edge kaynak kodu repoda bulunur; Edge/Plane özel anahtarlarının ve platform erişimlerinin kurtarma kopyaları parola yöneticisinde tutulmalıdır. Yerel yayın öncesi paket aşağıda açıklanan ek dosyaları içerir; kapsamları aynı değildir.
+
+Üç günlük sorgu, duraklatılmış projeyi otomatik olarak yeniden açmaz ve Free planda duraklatılmamayı garanti etmez. Duraklatılırsa Supabase Dashboard'dan Resume gerekir. Mevcut günlük Plane aktarımı da normal koşullarda veritabanı etkinliği üretir.
+
+Kaynaklar: [Supabase duraklatma davranışı](https://supabase.com/docs/guides/platform/free-project-pausing), [GitHub schedule kısıtları](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), [artifact saklama sınırları](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository).
+
+### Yayın öncesi bir defalık paket
 
 Free projeler için otomatik günlük yedek varsayılmaz. Yayın öncesi yedek `pg_dump` custom formatıyla `auth`, `public` ve `efor_private` şemalarını kapsar. Bağlantı, paneldeki Session pooler parametreleri ve resmi Supabase CA sertifikasıyla `verify-full` kullanır. Veritabanı şifresi terminalde gizli sorulur; komut geçmişine veya dosyaya yazılmaz. Kaynak işlemleri salt okunurdur.
 
