@@ -1,0 +1,14 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select plan(8);
+select has_schema('efor_private','Özel uygulama şeması mevcut');
+select has_table('efor_private','final_snapshots','Kesin döküm tablosu mevcut');
+select has_function('public','efor_finalize',array['uuid','uuid','text','uuid','boolean'],'Kesinleştirme RPC imzası mevcut');
+select ok((select bool_and(rowsecurity) from pg_tables where schemaname='efor_private'),'Özel tablolarda RLS etkin');
+select ok(not has_table_privilege('authenticated','efor_private.final_snapshots','UPDATE'),'Oturum kullanıcısı kesin dökümü güncelleyemez');
+select ok(not has_function_privilege('authenticated','public.efor_finalize(uuid,uuid,text,uuid,boolean)','EXECUTE'),'Oturum kullanıcısı ayrıcalıklı RPC çağıramaz');
+select ok(has_function_privilege('service_role','public.efor_finalize(uuid,uuid,text,uuid,boolean)','EXECUTE'),'Güvenilir sunucu gerekli RPCyi çağırabilir');
+select is((select count(*)::integer from efor_private.runtime_state),1,'Tek sürüm/kilit satırı vardır');
+select * from finish();
+rollback;
