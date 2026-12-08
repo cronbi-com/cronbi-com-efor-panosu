@@ -21,6 +21,7 @@ export interface ApiOptions {
   loginSalt: string;
   ingestSecret: string;
   allowedOrigin: string;
+  refreshSource?: (requestKey: string) => Promise<unknown>;
 }
 async function sha(value: string): Promise<string> {
   return [
@@ -164,6 +165,11 @@ export function createApi(
           ))
         )
           throw new ServiceError("forbidden", 403);
+        if (route === "ingest-refresh") {
+          if (!options.refreshSource)
+            throw new ServiceError("source_not_configured", 503);
+          return respond(await options.refreshSource(uuid(body.requestKey)));
+        }
         if (route === "ingest-begin")
           return respond(
             await db.rpc("efor_begin_import", {
@@ -238,14 +244,24 @@ export function createApi(
         const period = state.periods.find((period) => period.month === month);
         if (!period) throw new ServiceError("not_found", 404);
         if (period.status === "closed") {
-          const payload = await db.rpc<ComputedReview>("efor_final", {
+          const payload = await db.rpc<
+            ComputedReview & { format?: string; legacy?: unknown }
+          >("efor_final", {
             actor,
             target_month: month,
           });
           if (!payload) throw new ServiceError("snapshot_missing", 409);
           return respond(
             period.format === "v1"
-              ? { month, phase: "final", format: "v1", legacy: payload }
+              ? {
+                  month,
+                  phase: "final",
+                  format: "v1",
+                  legacy:
+                    payload.format === "v1" && payload.legacy
+                      ? payload.legacy
+                      : payload,
+                }
               : boardResponse(payload, "final"),
           );
         }
@@ -259,6 +275,10 @@ export function createApi(
       }
       if (account.role !== "admin") throw new ServiceError("forbidden", 403);
       switch (route) {
+        case "refresh-source":
+          if (!options.refreshSource)
+            throw new ServiceError("source_not_configured", 503);
+          return respond(await options.refreshSource(uuid(body.requestKey)));
         case "admin-state":
           return respond(
             await db.rpc("efor_state", { actor, admin_only: true }),

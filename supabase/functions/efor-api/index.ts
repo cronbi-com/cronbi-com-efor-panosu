@@ -1,6 +1,8 @@
 import { createApi } from "../../../src/server/api.ts";
 import { createSupabaseClients } from "../../../src/server/repository.ts";
 import { supabaseRuntimeKey } from "../../../src/server/environment.ts";
+import { importPlane } from "../../../src/ingest/import.ts";
+import { ServiceError } from "../../../src/server/repository.ts";
 
 const required = (name: string): string => {
   const value = Deno.env.get(name);
@@ -18,6 +20,19 @@ if (employee === admin) throw new Error("Account aliases must differ");
 Deno.serve(
   createApi({
     ...clients,
+    refreshSource: (requestKey) => {
+      const baseUrl = Deno.env.get("EFOR_PLANE_BASE_URL"),
+        workspace = Deno.env.get("EFOR_PLANE_WORKSPACE"),
+        projectId = Deno.env.get("EFOR_PLANE_PROJECT_ID"),
+        apiKey = Deno.env.get("EFOR_PLANE_API_KEY");
+      if (!baseUrl || !workspace || !projectId || !apiKey)
+        throw new ServiceError("source_not_configured", 503);
+      return importPlane(
+        clients.repository,
+        { baseUrl, workspace, projectId, apiKey },
+        requestKey,
+      );
+    },
     aliases: new Map([
       [
         employee,

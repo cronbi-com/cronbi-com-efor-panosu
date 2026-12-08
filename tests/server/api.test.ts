@@ -519,3 +519,61 @@ test("doğrudan PostgreSQL hatası ve PostgREST hatası aynı güvenli 403 sözl
     "database_request_failed",
   );
 });
+
+test("Plane yenileme çalışan/girişsiz kullanıcıya kapalıdır; yönetici ve gece anahtarı ayrı doğrulanır", async () => {
+  const key = "11111111-1111-4111-8111-111111111111";
+  const calls: string[] = [];
+  const refreshSource = async (requestKey: string) => {
+    calls.push(requestKey);
+    return { status: "success" };
+  };
+  for (const role of ["employee", "admin"]) {
+    const f = fixture(role),
+      api = createApi({ ...f.options, refreshSource });
+    assert.equal(
+      (await api(req("refresh-source", { requestKey: key }, {}))).status,
+      401,
+    );
+    assert.equal(
+      (await api(req("refresh-source", { requestKey: key }))).status,
+      role === "admin" ? 200 : 403,
+    );
+  }
+  const f = fixture(),
+    api = createApi({ ...f.options, refreshSource });
+  const secret = { "x-efor-ingest-key": f.options.ingestSecret };
+  assert.equal(
+    (await api(req("ingest-refresh", { requestKey: key }))).status,
+    403,
+  );
+  assert.equal(
+    (
+      await api(
+        req(
+          "ingest-refresh",
+          { requestKey: key },
+          { ...secret, origin: f.options.allowedOrigin },
+        ),
+      )
+    ).status,
+    403,
+  );
+  assert.equal(
+    (await api(req("refresh-source", { requestKey: key }, secret))).status,
+    401,
+  );
+  assert.equal(
+    (await api(req("ingest-refresh", { requestKey: "invalid" }, secret)))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await api(req("ingest-refresh", { requestKey: key }, secret))).status,
+    200,
+  );
+  assert.equal(calls.length, 2);
+  assert.equal(
+    (await f.api(req("refresh-source", { requestKey: key }))).status,
+    503,
+  );
+});
