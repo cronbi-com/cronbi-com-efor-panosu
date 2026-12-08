@@ -14,12 +14,25 @@ export function describeSettingPreview(
   preview: SettingPreview,
   command: Record<string, unknown>,
 ) {
-  const month = String(
-    command.effectiveMonth ??
-      command.targetMonth ??
-      command.month ??
-      preview.after.currentMonth,
+  const openMonths = preview.after.periods
+    .filter((period) => period.status === "open")
+    .map((period) => period.month)
+    .sort();
+  const oldAdjustment = preview.before.adjustments.find(
+    (row) => row.id === command.id,
   );
+  const month =
+    command.type === "save_staff" && openMonths.length
+      ? openMonths[0]!
+      : String(
+          command.effectiveMonth ??
+            command.targetMonth ??
+            command.month ??
+            (command.type === "delete_adjustment"
+              ? oldAdjustment?.target_month
+              : undefined) ??
+            preview.after.currentMonth,
+        );
   const configuration = configurationFromState(preview.after);
   if (
     (command.type === "assign_title" || command.type === "assign_titles") &&
@@ -44,26 +57,35 @@ export function describeSettingPreview(
     ))
       resolveParameters(configuration, person.member_id, month);
   }
-  let impact: {
+  const impacts: {
+    month: string;
     before: ReturnType<typeof computeReview>["people"];
     after: ReturnType<typeof computeReview>["people"];
-  } | null = null;
-  if (
-    preview.before.source &&
-    preview.after.source &&
-    preview.after.periods.some(
-      (period) => period.month === month && period.status === "open",
-    )
-  ) {
-    try {
-      impact = {
-        before: computeReview(preview.before, month).people,
-        after: computeReview(preview.after, month).people,
-      };
-    } catch {
-      /* Kurulum eksikse fiyat alanları yine açıkça gösterilir; fatura etkisi uydurulmaz. */
+  }[] = [];
+  if (preview.before.source && preview.after.source) {
+    const affectedMonths =
+      command.type === "save_staff"
+        ? openMonths
+        : command.type === "save_adjustment" ||
+            command.type === "delete_adjustment"
+          ? openMonths.filter(
+              (value) =>
+                value === month || value === oldAdjustment?.target_month,
+            )
+          : openMonths.filter((value) => value === month);
+    for (const affectedMonth of affectedMonths) {
+      try {
+        impacts.push({
+          month: affectedMonth,
+          before: computeReview(preview.before, affectedMonth).people,
+          after: computeReview(preview.after, affectedMonth).people,
+        });
+      } catch {
+        /* Kurulum eksikse fiyat alanları yine açıkça gösterilir; fatura etkisi uydurulmaz. */
+      }
     }
   }
+  const impact = impacts.find((entry) => entry.month === month) ?? null;
   return {
     revision: preview.revision,
     command,
@@ -71,6 +93,7 @@ export function describeSettingPreview(
     proposed: preview.proposed,
     configurationAfter: configuration,
     impact,
+    impacts,
     impactStatus: impact ? "calculated" : "unavailable",
   };
 }

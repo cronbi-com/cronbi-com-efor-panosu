@@ -15,6 +15,57 @@ const fees = {
   vatPercent: "20",
 };
 
+test("yanıt kaybından sonra aynı kayıt kimliğiyle tekrar title veya düzeltme çoğalmaz", async () => {
+  const db = await memoryDatabase();
+  try {
+    const rpc = await seed(db);
+    const titleId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const adjustmentId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    for (const command of [
+      {
+        type: "save_title_with_fees",
+        id: titleId,
+        name: "Repeatable title",
+        effectiveMonth: "2026-12",
+        values: fees,
+      },
+      {
+        type: "save_adjustment",
+        id: adjustmentId,
+        memberId: "person-a",
+        sourceMonth: "2026-11",
+        targetMonth: "2026-12",
+        amountNet: "100",
+        direction: "credit",
+        reason: "Lost response retry",
+        agreed: true,
+      },
+    ]) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const state = await rpc.rpc<StoredState>("efor_state", {
+          actor: ADMIN,
+        });
+        await rpc.rpc("efor_admin_command", {
+          actor: ADMIN,
+          expected_revision: state.revision,
+          command,
+        });
+      }
+    }
+    const result = await rpc.rpc<StoredState>("efor_state", { actor: ADMIN });
+    assert.equal(result.titles.length, 1);
+    assert.equal(result.adjustments.length, 1);
+    assert.equal(
+      computeReview(result, "2026-12").people.find(
+        (p) => p.memberId === "person-a",
+      )!.invoice.adjustmentNetCents,
+      "10000",
+    );
+  } finally {
+    await db.close();
+  }
+});
+
 test("title adı/bedeller ve toplu atama önizlenir; her kayıt tek sürüm ilerler", async () => {
   const db = await memoryDatabase();
   try {
