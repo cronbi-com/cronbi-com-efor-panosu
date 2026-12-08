@@ -7,7 +7,7 @@ Durum: Kullanıcı SQL Editor üzerinden altı migration'ı sırasıyla çalış
 - 14 uygulama tablosu / 14 RLS açık; anon ve authenticated rollerinin doğrudan tablo yetkisi yok.
 - Beklenen 12 RPC mevcut; tarayıcı rolleri çalıştıramıyor, service_role çalıştırabiliyor.
 - Güncel aktarım tekrarı, bileşik title/toplu atama ve gerçek aktarım zamanı fonksiyonları bulundu.
-- migration_ready=false, kaynak idle. Gerçek V1/Plane geçişi tamamlanana kadar hazır işareti açılmaz.
+- İlk kurulumda migration_ready=false ve kaynak idle idi. Faz 4 gerçek geçiş ve bulut karşılaştırması tamamlandıktan sonra kullanıcı migration_ready=true işaretini açtı; kaynak success, Kasım closed, Aralık open. Geçiş sonucu [FAZ-4-TESLIM.md](FAZ-4-TESLIM.md) içindedir.
 - İki hesabın rol/aktif/onay durumu kullanıcı sorgu sonucuyla doğrulandı. Gerçek e-posta adresleri, UUID'ler, şifreler ve secret değerleri public repoya yazılmadı.
 
 SQL Editor uygulaması Supabase CLI migration geçmişini otomatik kaydetmez. Gelecekte CLI ile db push kullanılacaksa önce uygulanan dosyalar ve standart migration geçmişi uzlaştırılmalıdır; kurulu dosyalar baştan çalıştırılmaz. Bu kurulum yöntemi CLI login/link veya db push gerektirmez.
@@ -44,7 +44,7 @@ Supabase yeni anahtarları SUPABASE_PUBLISHABLE_KEYS ve SUPABASE_SECRET_KEYS JSO
 
 1. Tamamlandı: panelde efor-api yayını, JWT ayarı ve bulutta giriş/yetki kontrolü.
 2. Ön yüz için yayınlanabilir bağlantı bilgileri ve GitHub Pages yayın iş akışı. Servis anahtarı ön yüze/Actions çıktısına girmez.
-3. Gerçek Plane erişimi, günlük aktarım, V1 görev kimlikleri/Kasım arşivi ve Aralık geçiş doğrulaması. Kaynak kontrolü geçmeden gerçek tutarlar kesinleştirilmez.
+3. Tamamlandı: gerçek Plane erişimi, V1 görev kimlikleri/Kasım arşivi, Aralık hesap karşılaştırması ve geçmiş geçiş hazır işareti. Günlük otomasyonun etkinleştirilmesi yayın adımındadır.
 4. Veri/akış kabulü, yedek/geri dönüş ve yayın; kullanıcı commit/push/merge işlemlerini yapar.
 
 Proje sonunda `.local` içindeki SQL kopyaları, kurulum ilerleme kaydı, secret dosyası, paket/manifestruntime test dosyaları ve günlükler de yerel temizlik envanterine dahildir. Karşı bilgisayara gönderim yapılmaz.

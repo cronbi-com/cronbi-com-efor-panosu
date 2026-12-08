@@ -4,15 +4,16 @@ Plane görevlerinden saat bazlı efor hesaplama, ücret farkı ve KDV dökümü 
 
 ## Durum
 
-V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulutta SQL/Auth/secrets, panelden sunucu yayını ve iki hesapla giriş/yetki kontrolleri tamamlandı. Gerçek Plane/V1 veri geçişi ve Pages yayını sıradadır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
+V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulutta SQL/Auth/secrets, panelden sunucu yayını ve iki hesapla giriş/yetki kontrolleri tamamlandı. Gerçek Plane/V1 veri geçişi tamamlandı: Kasım arşivi ve ödenmiş görev kimlikleri korundu; gerçek sunucu hesabı yerel çekirdekle karşılaştırıldı. Pages yayını ve gece işinin etkinleştirilmesi sıradadır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
 
 - GitHub reposu: `cronbi-com/cronbi-com-efor-panosu`
-- Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; SQL/Auth/secrets ve sunucu yayını tamamlandı; giriş/yetki ayrımı doğrulandı. Gerçek veri aktarımı ve ön yüz yayını bekleniyor. Yerel entegrasyon doğrulandı.
+- Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; SQL/Auth/secrets ve sunucu yayını tamamlandı; giriş/yetki ayrımı doğrulandı. Gerçek veri aktarımı doğrulandı; ön yüz yayını bekleniyor. Yerel entegrasyon doğrulandı.
 - Planlanan yapı: GitHub Pages üzerinde arayüz, Supabase Auth ve PostgreSQL ile giriş ve kalıcı kayıt, GitHub Actions ile periyodik Plane aktarımı.
 - Faz sırası onaylandı; her geliştirme fazının ayrıntılı kapsamı başlangıcında açıklanacak. Mevcut V1 uygulaması ve Kasım 2026 arşivi korunacak.
 
 ## Belgeler
 
+- [Faz 4 aktarım ve geçiş teslimi](docs/FAZ-4-TESLIM.md)
 - [CLI gerektirmeyen bulut kurulumu ve panel paketi](docs/BULUT-KURULUM.md)
 - [Güncel proje kararları](docs/KARARLAR.md)
 - [Geliştirme fazları](docs/FAZ-PLANI.md)
@@ -52,3 +53,5 @@ Yerel ekranı başlatmak için [yerel ekran kurulumunu](docs/FAZ-3-YEREL-EKRANLA
 Bu repo herkese açıktır. Gerçek çalışan listeleri, ücretler, Plane verileri, dönem dökümleri, veritabanı parolası ve gizli anahtarlar kaynak koda veya yayın paketine eklenmez. Gerçek veriler Supabase erişim kurallarıyla korunur; otomasyon sırları GitHub Actions Secrets içinde tutulur.
 
 Yerel gizli yapılandırma `.env` dosyalarında tutulur. Gerekli değişken adları boş değerlerle `.env.example` içinde belgelenmiştir. `.gitignore` tek başına güvenlik sınırı değildir; her gönderimde dosyalar kontrol edilir.
+
+Plane aktarımı, Kasım arşiv geçişi ve yayın hazırlığı: [Veri geçişi](docs/VERI-GECISI.md). Gerçek geçiş kabulü tamamlandı ve `migration_ready` açıldı; dönem kesinleştirme kontrolleri ayrıca uygulanır.

@@ -61,3 +61,11 @@ Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları 
 - Son denetim: tüm tarihleri eksik tamamlanmış görev ilk açık ayda kontrol edilir; hesap ayı veya saati uydurulmaz. Süreli yaprak görevde eksik tarih kapanışı engeller. Etiketsiz görevlerin çalışan bildirimi kuralı değişmez.
 - Son denetim: hedef ayda hesap kadrosuna girmeyen kişiye ait parasal düzeltme sessizce atlanamaz; kadro/düzeltme çözülene kadar kapanış engellenir.
 - Son inceleme: KDV dahil girilen bazı tutarlar nete çevrilip net üzerinden KDV hesaplandığında bir kuruş fark üretebilir. İstenen brüt tutar ve dönüşüm farkı sonuçta ayrı döner; fark sıfır değilse otomatik kesinleştirme engeli vardır. Faz 3'te ücret önizlemesi bu durumu açıkça gösterecek; sessiz tutar değişikliği yapılmayacak.
+
+## Gerçek veri geçişi ve yayın ayarları
+
+- Aralık başlangıç varsayılanları kullanıcı tarafından 280 TL/saat, 72.000 TL KDV hariç sabit hizmet bedeli ve %20 KDV olarak onaylandı. Ortak hedef 200 saat, alt/üst tolerans %10'dur; kişisel/title önceliği değişmedi.
+- Plane anahtarı yalnız Supabase Edge secrets içinde kullanılır. GitHub gece işi yalnız aktarım anahtarıyla sunucuyu tetikler; görev verisi Actions artifact veya loglarına girmez.
+- Kasım özgün V1 gün değerleri ve geçmişte sayılan görevler kalıcı kimlikle korunur. Eski etiketler otomatik S/M/L'ye çevrilmez; görev boyu ekip/yönetici kontrolüyle belirlenir.
+- Geçmiş geçiş hazır işareti, gerçek bulut karşılaştırması geçtikten sonra açılır. Bu işaret dönem kesinleştirme değildir; takvim, görev kontrolleri ve mutabakat şartları ayrıca uygulanır.
+- Pages yayını ve gece işi yalnız main üzerinde, ayrı açık etkinleştirme ayarlarıyla başlar. Geliştirme push'u kendiliğinden üretim yayını yapmaz.

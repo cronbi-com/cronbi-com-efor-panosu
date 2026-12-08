@@ -49,6 +49,11 @@ export class ApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  source_not_configured: "Plane bağlantı ayarları henüz tamamlanmadı.",
+  source_fetch_failed:
+    "Plane aktarımı tamamlanamadı. Son başarılı görev kaydı korundu; görünümü yenileyerek durumu kontrol edin.",
+  import_running:
+    "Başka bir Plane aktarımı sürüyor. Tamamlandıktan sonra görünümü yenileyin.",
   logout_failed:
     "Çıkış tamamlanamadı. Bağlantınızı kontrol edip yeniden deneyin.",
   invalid_server_response:
@@ -148,7 +153,7 @@ export function clients() {
       method: "POST",
       headers,
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(route === "refresh-source" ? 120000 : 20000),
       credentials: "omit",
       cache: "no-store",
       redirect: "error",

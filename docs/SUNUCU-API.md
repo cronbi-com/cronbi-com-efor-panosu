@@ -71,3 +71,9 @@ Bileşik title önizlemesinde sunucunun id verilmeden oluşturduğu geçici kiml
 Uygulama tabloları efor_private şemasında, RLS açık ve tarayıcı rollerine kapalıdır. public RPC'lerde PUBLIC/anon/authenticated EXECUTE kaldırılmıştır; yalnız güvenilir sunucu çağırır. SECURITY DEFINER rutinleri boş search_path ve açık şema adları kullanır. Kesin veri ve kapalı hedef dönemler trigger/kısıtlarla korunur; servis anahtarı RLS'yi aşsa da bu yazma kurallarını atlayamaz.
 
 Service key, ingest secret veya parola repo/yayın paketine girmez. .env.example sadece boş adları içerir. Bu koruma, fiziksel veritabanı sahibinin şemayı değiştirmesine karşı kriptografik garanti değildir.
+
+## Plane yenileme uçları
+
+`refresh-source` yönetici tokenı ve `{requestKey: UUID}` ister; sunucu Plane'yi tam okuyup mevcut aktarım RPC'leriyle kaydeder. `ingest-refresh` aynı işlemi yalnız Origin taşımayan, doğru `x-efor-ingest-key` başlıklı iç istek için yapar. Çalışan veya girişsiz kullanıcı ilk ucu, yönetici tokenı tek başına iç ucu çağıramaz. Plane ayarları eksikse 503, başarısız okuma 502 döner. İstemci kaynak/para toplamı göndermez. Ayrıntılar [Veri geçişi](VERI-GECISI.md).
+
+Kapalı V1 `board` yanıtı özgün arşivi `legacy` alanında verir; wrapper içindeki aktarım bilgileri arşiv gövdesine karıştırılmaz.

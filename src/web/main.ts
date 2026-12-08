@@ -22,6 +22,8 @@ import {
   dateTime,
   csv,
 } from "./format.ts";
+import { validateLegacy, type LegacyArchive } from "../domain/legacy.ts";
+import { legacyView } from "./views/legacy.ts";
 import { boardView } from "./views/board.ts";
 import {
   tabs,
@@ -52,6 +54,7 @@ const dialog = document.querySelector<HTMLDialogElement>("#dialog")!;
 let client: ReturnType<typeof clients>;
 let boot: Bootstrap | null = null;
 let board: Board | null = null;
+let legacy: LegacyArchive | null = null;
 let admin: StoredState | null = null;
 let month = "",
   effectiveMonth = "",
@@ -202,7 +205,7 @@ function shell(content: string, isAdmin: boolean): void {
         `<option value="${esc(p.month)}" ${p.month === month ? "selected" : ""}>${esc(monthName(p.month))}${p.status === "closed" ? " · Kesin" : ""}</option>`,
     )
     .join("");
-  main.innerHTML = `<article class="doc"><header class="doc-head"><div><div class="eyebrow">CronBI · ${isAdmin ? "Yönetici" : "Ekip puantajı · Hak ediş dökümü"}</div><h1>${isAdmin ? "Dönem <span>yönetimi</span>" : `${esc(monthName(month).split(" ")[0])} <span>${esc(month.slice(0, 4))}</span>`}</h1><div class="tools"><label class="sr-only" for="board-month">Dönem</label><select id="board-month" data-month ${!periodOptions ? "disabled" : ""}>${periodOptions || "<option>Henüz dönem yok</option>"}</select>${isAdmin ? '<button class="btn" data-action="board">Çalışan panosu</button>' : `${board ? '<button class="btn" data-action="csv">Excel’e aktar</button>' : ""}${boot!.role === "admin" ? '<button class="btn" data-action="admin">Yönetim</button>' : ""}`}<button class="btn" data-action="refresh">Görünümü yenile</button><button class="btn tema" data-action="theme">${dark ? "Açık tema" : "Koyu tema"}</button><button class="btn cikis" data-action="logout">Çıkış</button></div></div>${isAdmin ? "" : `<div class="stamp ${phase !== "final" ? "live" : ""}"><small>CronBI · Puantaj</small><b>${phase === "final" ? "Kesinleşti" : phase === "review" ? "Kontrol bekliyor" : "Ay devam ediyor"}</b><small>${phase === "final" ? "Döküm değişmez" : "Henüz kesinleşmedi"}</small></div>`}</header>${boot!.sourceStatus !== "success" ? `<div class="source-status" role="status">${boot!.sourceStatus === "running" ? "Yeni görev aktarımı sürüyor. Son başarılı kaydı görüntülüyorsunuz." : boot!.sourceStatus === "failed" ? "Son görev aktarımı başarısız. Görünen kayıt son başarılı aktarıma aittir." : "Görev kaynağı henüz hazır değil."} Son başarılı aktarım: ${esc(dateTime(boot!.sourceSyncedAt))}</div>` : ""}${
+  main.innerHTML = `<article class="doc"><header class="doc-head"><div><div class="eyebrow">CronBI · ${isAdmin ? "Yönetici" : "Ekip puantajı · Hak ediş dökümü"}</div><h1>${isAdmin ? "Dönem <span>yönetimi</span>" : `${esc(monthName(month).split(" ")[0])} <span>${esc(month.slice(0, 4))}</span>`}</h1><div class="tools"><label class="sr-only" for="board-month">Dönem</label><select id="board-month" data-month ${!periodOptions ? "disabled" : ""}>${periodOptions || "<option>Henüz dönem yok</option>"}</select>${isAdmin ? '<button class="btn" data-action="board">Çalışan panosu</button>' : `${board || legacy ? '<button class="btn" data-action="csv">Excel’e aktar</button>' : ""}${boot!.role === "admin" ? '<button class="btn" data-action="admin">Yönetim</button>' : ""}`}${isAdmin ? '<button class="btn" data-action="refresh-source">Plane’den güncelle</button>' : ""}<button class="btn" data-action="refresh">Görünümü yenile</button><button class="btn tema" data-action="theme">${dark ? "Açık tema" : "Koyu tema"}</button><button class="btn cikis" data-action="logout">Çıkış</button></div></div>${isAdmin ? "" : `<div class="stamp ${phase !== "final" ? "live" : ""}"><small>CronBI · Puantaj</small><b>${phase === "final" ? "Kesinleşti" : phase === "review" ? "Kontrol bekliyor" : "Ay devam ediyor"}</b><small>${phase === "final" ? "Döküm değişmez" : "Henüz kesinleşmedi"}</small></div>`}</header>${boot!.sourceStatus !== "success" ? `<div class="source-status" role="status">${boot!.sourceStatus === "running" ? "Yeni görev aktarımı sürüyor. Son başarılı kaydı görüntülüyorsunuz." : boot!.sourceStatus === "failed" ? "Son görev aktarımı başarısız. Görünen kayıt son başarılı aktarıma aittir." : "Görev kaynağı henüz hazır değil."} Son başarılı aktarım: ${esc(dateTime(boot!.sourceSyncedAt))}</div>` : ""}${
     isAdmin
       ? `<nav class="subnav admin-nav" aria-label="Yönetim bölümleri">${Object.entries(
           tabs,
@@ -234,6 +237,7 @@ function loginView(message = "") {
   closeControls();
   boot = null;
   board = null;
+  legacy = null;
   admin = null;
   review = null;
   main.className = "giris";
@@ -244,6 +248,7 @@ async function loadRoute() {
   closeControls();
   const id = ++loadingId;
   board = null;
+  legacy = null;
   main.className = "wrap";
   main.innerHTML = '<p class="loading" role="status">Dönem yükleniyor…</p>';
   try {
@@ -292,15 +297,15 @@ async function loadRoute() {
         false,
       );
     } else {
-      const data = await client.request<Board | { format: "v1" }>("board", {
+      const data = await client.request<
+        Board | { format: "v1"; legacy: unknown }
+      >("board", {
         month,
       });
       if (id !== loadingId) return;
       if ("format" in data) {
-        shell(
-          '<p class="bos-ay">Bu arşivin görüntülenmesi henüz kullanılamıyor. Yöneticiyle iletişime geçin.</p>',
-          false,
-        );
+        legacy = validateLegacy(data.legacy);
+        shell(legacyView(legacy, openPerson), false);
         return;
       }
       board = data;
@@ -572,26 +577,38 @@ function updateLiveValues(form: HTMLFormElement) {
   }
 }
 function exportBoard() {
-  if (!board) return;
-  const rows: unknown[][] = [
-    [
-      "Dönem",
-      "Durum",
-      "Çalışan",
-      "Saat",
-      "Hedef saat",
-      "Efor farkı KDV hariç",
-      "Toplam KDV hariç",
-      "Toplam KDV dahil",
-    ],
-  ];
-  for (const p of board.people) {
+  if (!board && !legacy) return;
+  const rows: unknown[][] = legacy
+    ? [
+        ["Dönem", "Durum", "Çalışan", "Gün", "Hedef iş günü", "Birim"],
+        ...Object.values(legacy.kisiler).map((p) => [
+          legacy!.ay,
+          "Kesin · V1",
+          p.isim,
+          p.efor.replace(".", ","),
+          legacy!.is_gunu,
+          "Gün (8 saat)",
+        ]),
+      ]
+    : [
+        [
+          "Dönem",
+          "Durum",
+          "Çalışan",
+          "Saat",
+          "Hedef saat",
+          "Efor farkı KDV hariç",
+          "Toplam KDV hariç",
+          "Toplam KDV dahil",
+        ],
+      ];
+  for (const p of board?.people ?? []) {
     const i = p.invoice;
     rows.push([
-      board.month,
-      board.phase === "final"
+      board!.month,
+      board!.phase === "final"
         ? "Kesin"
-        : board.phase === "review"
+        : board!.phase === "review"
           ? "Kontrol bekliyor"
           : "Ay devam ediyor",
       p.displayName,
@@ -609,7 +626,7 @@ function exportBoard() {
   );
   const a = document.createElement("a");
   a.href = url;
-  a.download = `cronbi-efor-${board.month}.csv`;
+  a.download = `cronbi-efor-${board?.month ?? legacy!.ay}.csv`;
   a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -773,13 +790,16 @@ document.addEventListener("click", async (event) => {
       scope = button.dataset.scope as Scope;
       renderAdmin();
     }
-    if (button.dataset.person && board) {
+    if (button.dataset.person && (board || legacy)) {
       openPerson =
         openPerson === button.dataset.person ? null : button.dataset.person;
-      const activeIndex = board.people.findIndex(
-        (p) => p.memberId === button.dataset.person,
+      const activeIndex = board
+        ? board.people.findIndex((p) => p.memberId === button.dataset.person)
+        : Object.keys(legacy!.kisiler).indexOf(button.dataset.person);
+      shell(
+        board ? boardView(board, openPerson) : legacyView(legacy!, openPerson),
+        false,
       );
-      shell(boardView(board, openPerson), false);
       document
         .querySelectorAll<HTMLElement>("[data-person]")
         [activeIndex]?.focus();
@@ -823,6 +843,25 @@ document.addEventListener("click", async (event) => {
       case "admin":
         await go(`#yonetim/fees?ay=${encodeURIComponent(month)}`);
         break;
+      case "refresh-source": {
+        if (boot?.role !== "admin" || !(await mayLeave())) break;
+        mutationBusy = true;
+        (button as HTMLButtonElement).disabled = true;
+        inform("Plane görevleri alınıyor. İşlem tamamlanana kadar bekleyin.");
+        try {
+          await client.request("refresh-source", {
+            requestKey: crypto.randomUUID(),
+          });
+          review = null;
+          inform("Plane görevleri güncellendi.");
+        } catch (error) {
+          inform(errorText(error));
+        } finally {
+          mutationBusy = false;
+          await loadRoute();
+        }
+        break;
+      }
       case "refresh":
         if (await mayLeave()) await loadRoute();
         break;
