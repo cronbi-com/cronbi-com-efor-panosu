@@ -39,9 +39,14 @@ class MaintenanceTests(unittest.TestCase):
         self.assertNotEqual(a, b)
         self.assertNotIn(plain, a)
         self.assertEqual(m.unseal(a, password), plain)
-        for changed in (a[:-1], a[:30] + bytes([a[30] ^ 1]) + a[31:]):
+        for changed in (a[:-1], a + b"=", a + b"\n", a[:30] + bytes([a[30] ^ 1]) + a[31:]):
             with self.assertRaises(m.MaintenanceError):
                 m.unseal(changed, password)
+        # Even a permissive downstream decoder must never see invalid encoding.
+        with patch("cryptography.fernet.Fernet.decrypt", return_value=plain) as decoder:
+            with self.assertRaises(m.MaintenanceError):
+                m.unseal(a[:-1], password)
+            decoder.assert_not_called()
         with self.assertRaises(m.MaintenanceError):
             m.unseal(a, "different-test-passphrase-" * 3)
         with self.assertRaises(m.MaintenanceError):

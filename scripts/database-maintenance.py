@@ -115,6 +115,11 @@ def unseal(payload, password):
         raise MaintenanceError("invalid_backup_format")
     salt, token = payload[len(MAGIC):len(MAGIC) + 16], payload[len(MAGIC) + 16:]
     try:
+        # Some Python/Fernet versions accept omitted padding or alternate base64
+        # spellings. Require the exact encoding emitted by seal on every version.
+        decoded = base64.b64decode(token, altchars=b"-_", validate=True)
+        if base64.urlsafe_b64encode(decoded) != token:
+            raise ValueError("noncanonical_token")
         return Fernet(key(password, salt)).decrypt(token)
     except (InvalidToken, ValueError):
         raise MaintenanceError("backup_authentication_failed") from None
