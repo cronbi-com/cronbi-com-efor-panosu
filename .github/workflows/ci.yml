@@ -23,3 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run build
+      - name: Bakım takvimi, şifreleme ve yedek hata senaryoları
+        run: |
+          python3 -m venv "$RUNNER_TEMP/efor-backup-tests"
+          "$RUNNER_TEMP/efor-backup-tests/bin/pip" install --only-binary=:all: -r scripts/backup-requirements.txt
+          "$RUNNER_TEMP/efor-backup-tests/bin/python" -m unittest discover -s tests/deployment -p 'test_*.py'

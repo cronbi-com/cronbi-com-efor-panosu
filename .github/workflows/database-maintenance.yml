@@ -1,0 +1,80 @@
+name: Veritabanı bakımı
+on:
+  schedule:
+    - cron: "17 2 * * *" # Türkiye 05:17; aşağıdaki takvim gerçek 3/5 günlük aralığı seçer.
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Çalıştırılacak bakım
+        type: choice
+        options: [all, backup, ping]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: database-maintenance
+  cancel-in-progress: false
+jobs:
+  calendar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      backup: ${{ steps.plan.outputs.backup }}
+      ping: ${{ steps.plan.outputs.ping }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: plan
+        run: python3 scripts/database-maintenance.py plan
+        env:
+          MAINTENANCE_TASK: ${{ inputs.task || 'all' }}
+          EFOR_BACKUP_ENABLED: ${{ vars.EFOR_BACKUP_ENABLED }}
+          EFOR_KEEPALIVE_ENABLED: ${{ vars.EFOR_KEEPALIVE_ENABLED }}
+  ping:
+    needs: calendar
+    if: needs.calendar.outputs.ping == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 scripts/database-maintenance.py ping
+        env:
+          EFOR_DB_HOST: ${{ vars.EFOR_DB_HOST }}
+          EFOR_DB_USER: ${{ vars.EFOR_DB_USER }}
+          EFOR_DB_PASSWORD: ${{ secrets.EFOR_DB_PASSWORD }}
+  backup:
+    needs: calendar
+    if: needs.calendar.outputs.backup == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Yalnız geçici runner ortamında şifreleme bağımlılıklarını kur
+        run: |
+          python3 -m venv "$RUNNER_TEMP/efor-backup-python"
+          "$RUNNER_TEMP/efor-backup-python/bin/pip" install --only-binary=:all: -r scripts/backup-requirements.txt
+      - name: Salt okunur yedek al ve şifrelemeyi doğrula
+        run: '"$RUNNER_TEMP/efor-backup-python/bin/python" scripts/database-maintenance.py backup'
+        env:
+          EFOR_DB_HOST: ${{ vars.EFOR_DB_HOST }}
+          EFOR_DB_USER: ${{ vars.EFOR_DB_USER }}
+          EFOR_DB_PASSWORD: ${{ secrets.EFOR_DB_PASSWORD }}
+          EFOR_BACKUP_PASSPHRASE: ${{ secrets.EFOR_BACKUP_PASSPHRASE }}
+      - name: Yalnız doğrulanmış şifreli yedeği sakla
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: database-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/efor-backup-encrypted/database.tar.gz.enc
+            ${{ runner.temp }}/efor-backup-encrypted/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+      - name: Runner üzerindeki geçici yedekleri kaldır
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/efor-backup-encrypted" "$RUNNER_TEMP/efor-backup-python"
