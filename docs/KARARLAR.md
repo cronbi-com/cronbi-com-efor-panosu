@@ -48,7 +48,7 @@ Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları 
 - Ayrıntılı faz planı, veri modeli, API sözleşmeleri ve eşzamanlı kesinleştirme kontrolleri uygulama öncesinde onaya sunulacak.
 - Süre etiketlerinin öncelik/engelleme matrisi Faz 1 kapsamında onaylandı ve uygulandı; ayrıntı FAZ-1-KAPSAM.md içindedir.
 - Eski arşiv ve Aralık görev geçişi gerçek kaynakla doğrulanacak; örnek veriler canlı veri yerine kullanılmayacak.
-- Supabase giriş hesapları, erişim politikaları, yedekleme ve yayın kurulumu henüz yapılmadı.
+- Bulutta SQL/erişim politikaları ve iki onaylı giriş hesabının rol bağları kullanıcı tarafından kuruldu. Kullanıcı tercihiyle Edge yayını CLI yerine panelden yapıldı; paket Git kaynaklarından üretilir. İki hesapla bulut giriş/yetki kontrolü geçti. Gerçek veri aktarımı, yedekleme/geri dönüş ve Pages yayını henüz tamamlanmadı.
 
 ## Faz 1 kapsam onayı ve uygulama ayrıntıları
 

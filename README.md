@@ -4,15 +4,16 @@ Plane görevlerinden saat bazlı efor hesaplama, ücret farkı ve KDV dökümü 
 
 ## Durum
 
-V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulut kurulumu, gerçek Plane/V1 veri geçişi ve yayın sıradaki fazlardır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
+V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulutta SQL/Auth/secrets, panelden sunucu yayını ve iki hesapla giriş/yetki kontrolleri tamamlandı. Gerçek Plane/V1 veri geçişi ve Pages yayını sıradadır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
 
 - GitHub reposu: `cronbi-com/cronbi-com-efor-panosu`
-- Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; buluta uygulama kurulmadı. Yerel entegrasyon doğrulandı.
+- Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; SQL/Auth/secrets ve sunucu yayını tamamlandı; giriş/yetki ayrımı doğrulandı. Gerçek veri aktarımı ve ön yüz yayını bekleniyor. Yerel entegrasyon doğrulandı.
 - Planlanan yapı: GitHub Pages üzerinde arayüz, Supabase Auth ve PostgreSQL ile giriş ve kalıcı kayıt, GitHub Actions ile periyodik Plane aktarımı.
 - Faz sırası onaylandı; her geliştirme fazının ayrıntılı kapsamı başlangıcında açıklanacak. Mevcut V1 uygulaması ve Kasım 2026 arşivi korunacak.
 
 ## Belgeler
 
+- [CLI gerektirmeyen bulut kurulumu ve panel paketi](docs/BULUT-KURULUM.md)
 - [Güncel proje kararları](docs/KARARLAR.md)
 - [Geliştirme fazları](docs/FAZ-PLANI.md)
 - [Faz 1 kapsamı ve kabul senaryoları](docs/FAZ-1-KAPSAM.md)

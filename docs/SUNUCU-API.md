@@ -1,6 +1,6 @@
 # Sunucu API sözleşmesi — Faz 2
 
-Durum: Faz 2 teslimi ve ek denetimi commit edilip gönderildi. Faz 3'ün servis bağlantıları uygulandı; sonuçlar FAZ-3-SERVIS-TESLIM.md içindedir. Gerçek ekranlar yerel Auth/Edge servislerine bağlandı; kabul sonuçları FAZ-3-EKRAN-TESLIM.md içindedir. Üretim endpoint'i yayınlanmadı.
+Durum: Faz 2 teslimi ve ek denetimi commit edilip gönderildi. Faz 3'ün servis bağlantıları uygulandı; sonuçlar FAZ-3-SERVIS-TESLIM.md içindedir. Gerçek ekranlar yerel Auth/Edge servislerine bağlandı; kabul sonuçları FAZ-3-EKRAN-TESLIM.md içindedir. Sunucu endpoint’i kullanıcı tarafından panelden yayınlandı; iki hesapla bulut giriş/yetki kontrolü geçti. Gerçek Plane kaynağı ve Pages yayını henüz bağlı değil.
 
 Giriş noktası `supabase/functions/efor-api/index.ts`. İş kuralları `src/server` ve aynı `src/domain` kaynaklarından gelir; ücret formülünün ayrı SQL/istemci kopyası yoktur. Supabase CLI, functions dizini dışındaki modülleri de paylaşabilir: https://supabase.com/changelog/33613-deploy-edge-functions-from-cli-without-needing-docker-import-files-outside-of-supabase-directory
 

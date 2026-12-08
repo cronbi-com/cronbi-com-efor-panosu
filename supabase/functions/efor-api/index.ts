@@ -1,5 +1,6 @@
 import { createApi } from "../../../src/server/api.ts";
 import { createSupabaseClients } from "../../../src/server/repository.ts";
+import { supabaseRuntimeKey } from "../../../src/server/environment.ts";
 
 const required = (name: string): string => {
   const value = Deno.env.get(name);
@@ -8,8 +9,8 @@ const required = (name: string): string => {
 };
 const clients = createSupabaseClients(
   required("SUPABASE_URL"),
-  required("SUPABASE_ANON_KEY"),
-  required("SUPABASE_SERVICE_ROLE_KEY"),
+  supabaseRuntimeKey((name) => Deno.env.get(name), "publishable"),
+  supabaseRuntimeKey((name) => Deno.env.get(name), "secret"),
 );
 const employee = required("EFOR_EMPLOYEE_ALIAS").toLowerCase(),
   admin = required("EFOR_ADMIN_ALIAS").toLowerCase();
