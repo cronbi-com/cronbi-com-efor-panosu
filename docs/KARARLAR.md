@@ -48,7 +48,7 @@ Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları 
 - Ayrıntılı faz planı, veri modeli, API sözleşmeleri ve eşzamanlı kesinleştirme kontrolleri uygulama öncesinde onaya sunulacak.
 - Süre etiketlerinin öncelik/engelleme matrisi Faz 1 kapsamında onaylandı ve uygulandı; ayrıntı FAZ-1-KAPSAM.md içindedir.
 - Eski arşiv ve Aralık görev geçişi gerçek kaynakla doğrulanacak; örnek veriler canlı veri yerine kullanılmayacak.
-- Bulutta SQL/erişim politikaları ve iki onaylı giriş hesabının rol bağları kullanıcı tarafından kuruldu. Kullanıcı tercihiyle Edge yayını CLI yerine panelden yapıldı; paket Git kaynaklarından üretilir. İki hesapla bulut giriş/yetki kontrolü geçti. Gerçek veri aktarımı, yedekleme/geri dönüş ve Pages yayını henüz tamamlanmadı.
+- Bulutta SQL/erişim politikaları ve iki onaylı giriş hesabının rol bağları kullanıcı tarafından kuruldu. Kullanıcı tercihiyle Edge yayını CLI yerine panelden yapıldı; paket Git kaynaklarından üretilir. İki hesapla bulut giriş/yetki kontrolü geçti. Gerçek veri aktarımı ve yayın öncesi yedek/yerel geri yükleme doğrulaması tamamlandı; Pages yayını bekleniyor.
 
 ## Faz 1 kapsam onayı ve uygulama ayrıntıları
 
@@ -69,3 +69,5 @@ Bu belge 7 Aralık 2026 tarihine kadar kullanıcıyla netleştirilen kararları 
 - Kasım özgün V1 gün değerleri ve geçmişte sayılan görevler kalıcı kimlikle korunur. Eski etiketler otomatik S/M/L'ye çevrilmez; görev boyu ekip/yönetici kontrolüyle belirlenir.
 - Geçmiş geçiş hazır işareti, gerçek bulut karşılaştırması geçtikten sonra açılır. Bu işaret dönem kesinleştirme değildir; takvim, görev kontrolleri ve mutabakat şartları ayrıca uygulanır.
 - Pages yayını ve gece işi yalnız main üzerinde, ayrı açık etkinleştirme ayarlarıyla başlar. Geliştirme push'u kendiliğinden üretim yayını yapmaz.
+
+- Yayın öncesi mantıksal yedek Auth, public ve uygulama şemasını kapsar. Özgün arşiv korunur; yerel motorun tanımadığı pg_attver metaverisi yalnız şema türevinden çıkarılabilir. Veri ve uygulama güvenliği eşitliği geçmeden kurtarma başarılı sayılmaz. Ön yüz geri dönüşü veritabanını geri almaz. Ayrıntılar [yayın ve geri dönüş yönergesinde](YAYIN-GERI-DONUS.md) tanımlıdır.

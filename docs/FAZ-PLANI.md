@@ -32,13 +32,15 @@ Yerel ekranlar ve testler kabul edilip faz commitleri tamamlandıktan sonra, ger
 
 ## Faz 4 — Plane aktarımı ve dönem geçişi
 
-Tamamlandı: tam Plane okuması, özgün Kasım arşivi, ödenmiş görev kimlikleri, kadro ve ücretler gerçek bulutta doğrulandı. Aralık sunucu hesabı yerel çekirdekle birebir eşleşti. Kullanıcı geçmiş geçiş hazır işaretini açtı; Kasım kapalı ve Aralık açık kaldı. Teslim: [FAZ-4-TESLIM.md](FAZ-4-TESLIM.md). Uygulama yolu [VERI-GECISI.md](VERI-GECISI.md) içindedir. Bu hazırlık canlı veri geçişi tamamlandı anlamına gelmez.
+Tamamlandı: tam Plane okuması, özgün Kasım arşivi, ödenmiş görev kimlikleri, kadro ve ücretler gerçek bulutta doğrulandı. Aralık sunucu hesabı yerel çekirdekle birebir eşleşti. Kullanıcı geçmiş geçiş hazır işaretini açtı; Kasım kapalı ve Aralık açık kaldı. Teslim: [FAZ-4-TESLIM.md](FAZ-4-TESLIM.md). Uygulama yolu [VERI-GECISI.md](VERI-GECISI.md) içindedir. Canlı geçiş tamamlandı; Pages ve gece otomasyonunun etkinleştirilmesi sonraki fazdadır.
 
 Gece aktarımı ve gerektiğinde elle yenileme hazırlanır. Kaynak veri hatası veya yarım kalan aktarım mevcut doğru dökümü bozmaz. V1'in güncel kaynağı ve Kasım arşivi doğrulanır; yeniden sayımı engelleyen geçmiş görev kaydı korunur. Aralık geçişi gerçek görevlerle karşılaştırılır.
 
 Kabul: Tekrar aktarım çift kayıt üretmez; silinen/değişen görevler açık dönemlerde doğru ele alınır; Kasım tutarları değişmez; geç tamamlanan görev doğru açık aya gider. Gerçek veri ve arşiv public repoya veya Actions loglarına girmez.
 
 ## Faz 5 — Uçtan uca doğrulama ve yayın
+
+Devam ediyor: GitHub Pages kaynağı, genel bağlantı değişkenleri ve aktarım secret kaydı hazırlandı. Yayın etkin, gece işi ilk canlı kabulüne kadar kapalı. Gerçek veritabanı yedeği alındı; ayrı yerel PostgreSQL ortamında özgün veri, sahiplik ve uygulama güvenlik eşitliği doğrulandı. Yönerge: [YAYIN-GERI-DONUS.md](YAYIN-GERI-DONUS.md). Kullanıcının PR/main birleştirmesi, ilk Pages yayını ve canlı/otomasyon kabulü bekleniyor.
 
 Girişten kesinleştirmeye tam akış; yetki atlatma, eşzamanlılık, kuruş hesabı, mobil ve erişilebilirlik kontrol edilir. Yedekleme/geri yükleme ve yayın geri alma adımları belgelenir. GitHub Pages yayını ve son üretim adres/köken ayarları kullanıcıyla ilerletilir. Supabase temel kurulumu Faz 3 sonunda, aktarım secrets/otomasyonu Faz 4 içinde yapılmış olur.
 

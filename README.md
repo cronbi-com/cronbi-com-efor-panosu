@@ -4,7 +4,7 @@ Plane görevlerinden saat bazlı efor hesaplama, ücret farkı ve KDV dökümü 
 
 ## Durum
 
-V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulutta SQL/Auth/secrets, panelden sunucu yayını ve iki hesapla giriş/yetki kontrolleri tamamlandı. Gerçek Plane/V1 veri geçişi tamamlandı: Kasım arşivi ve ödenmiş görev kimlikleri korundu; gerçek sunucu hesabı yerel çekirdekle karşılaştırıldı. Pages yayını ve gece işinin etkinleştirilmesi sıradadır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
+V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulutta SQL/Auth/secrets, panelden sunucu yayını ve iki hesapla giriş/yetki kontrolleri tamamlandı. Gerçek Plane/V1 veri geçişi tamamlandı: Kasım arşivi ve ödenmiş görev kimlikleri korundu; gerçek sunucu hesabı yerel çekirdekle karşılaştırıldı. Yayın öncesi yedek ve ayrı yerel geri yükleme doğrulaması da tamamlandı. Pages yayını ve gece işinin etkinleştirilmesi sıradadır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
 
 - GitHub reposu: `cronbi-com/cronbi-com-efor-panosu`
 - Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; SQL/Auth/secrets ve sunucu yayını tamamlandı; giriş/yetki ayrımı doğrulandı. Gerçek veri aktarımı doğrulandı; ön yüz yayını bekleniyor. Yerel entegrasyon doğrulandı.
@@ -13,6 +13,7 @@ V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. 
 
 ## Belgeler
 
+- [Yayın, yedekleme ve geri dönüş yönergesi](docs/YAYIN-GERI-DONUS.md)
 - [Faz 4 aktarım ve geçiş teslimi](docs/FAZ-4-TESLIM.md)
 - [CLI gerektirmeyen bulut kurulumu ve panel paketi](docs/BULUT-KURULUM.md)
 - [Güncel proje kararları](docs/KARARLAR.md)
