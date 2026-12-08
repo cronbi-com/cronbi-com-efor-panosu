@@ -4,7 +4,7 @@ Plane görevlerinden saat bazlı efor hesaplama, ücret farkı ve KDV dökümü 
 
 ## Durum
 
-V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Web arayüzü, gerçek veri bağlantıları ve yayın henüz hazır değil. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
+V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. Faz 2 veritabanı şeması ve sunucu servisleri hazırlandı; gerçek yerel Auth, eşzamanlı işlem ve Edge runtime kontrolleri geçti. Gerçek çalışan/yönetici arayüzü yerel Supabase ile doğrulandı. Bulut kurulumu, gerçek Plane/V1 veri geçişi ve yayın sıradaki fazlardır. HTML taslağı ve taslak inceleme kayıtları bu repoya dahil değildir.
 
 - GitHub reposu: `cronbi-com/cronbi-com-efor-panosu`
 - Supabase: CronBI organizasyonunda aynı adlı bulut projesi oluşturuldu; buluta uygulama kurulmadı. Yerel entegrasyon doğrulandı.
@@ -25,6 +25,8 @@ V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. 
 - [Faz 2 teslim raporu](docs/FAZ-2-TESLIM.md)
 - [Faz 3 kapsam önerisi](docs/FAZ-3-KAPSAM.md)
 - [Faz 3 servis iş grubu teslimi](docs/FAZ-3-SERVIS-TESLIM.md)
+- [Yerel ekran kurulumu](docs/FAZ-3-YEREL-EKRANLAR.md)
+- [Faz 3 ekran teslimi ve kapsamlı tarayıcı denetimi](docs/FAZ-3-EKRAN-TESLIM.md)
 - [Altyapı son denetimi ve düzeltmeler](docs/FAZ-2-DENETIM.md)
 
 ## Çalışma yöntemi
@@ -33,16 +35,16 @@ V2 hesaplama çekirdeği ve sentetik verili testleri yerel olarak hazırlandı. 
 
 ## Yerel doğrulama
 
-Node.js 24.12 veya üzeri gerekir. Node'un yerleşik TypeScript çalıştırması ve test runner'ı kullanılır; tip kontrolü ayrıca yapılır. Üretim bağımlılığı yoktur; geliştirme araçları lockfile ile sabitlenmiştir.
+Node.js 24.12 veya üzeri gerekir. Node'un yerleşik TypeScript çalıştırması ve test runner'ı kullanılır; tip kontrolü ayrıca yapılır. Tarayıcı oturumu için Supabase istemcisi kullanılır; bağımlılıklar lockfile ile sabitlenmiştir.
 
 ```bash
 npm ci --ignore-scripts
 npm run check
 ```
 
-`check`: biçim kontrolü → TypeScript tip kontrolü → çekirdek/servis testleri → gömülü PostgreSQL şema/işlem testleri. Gerçek Supabase Auth/Edge ve ayrı bağlantı yarış testleri için YEREL-SUPABASE.md adımları ayrıca uygulanır. Ayrı çalıştırmak için `npm run format:check`, `npm run typecheck` veya `npm test` kullanılabilir. `npm run check` gerçek servis bağlantısı veya kişi verisi istemez. Ayrı bütünleşme testleri yalnız yerel Supabase ve sentetik kimlikleri kullanır.
+`check`: biçim kontrolü → TypeScript tip kontrolü → çekirdek/servis/gösterim testleri → gömülü PostgreSQL şema/işlem testleri. Gerçek Supabase Auth/Edge ve ayrı bağlantı yarış testleri için YEREL-SUPABASE.md adımları ayrıca uygulanır. Ayrı çalıştırmak için `npm run format:check`, `npm run typecheck` veya `npm test` kullanılabilir. `npm run check` gerçek servis bağlantısı veya kişi verisi istemez. Ayrı bütünleşme testleri yalnız yerel Supabase ve sentetik kimlikleri kullanır.
 
-Bu aşamada tarayıcıda açılan gerçek uygulama veya `dev` sunucusu yoktur. Hesap fonksiyonları `src/domain/`, sentetik senaryolar `tests/` altındadır.
+Yerel ekranı başlatmak için [yerel ekran kurulumunu](docs/FAZ-3-YEREL-EKRANLAR.md) izleyin. Hazırlanmış ortamda `npm run dev` geliştirme sunucusunu, `npm run build` statik yayın paketini üretir. Hesap fonksiyonları `src/domain/`, arayüz `src/web/`, sentetik senaryolar `tests/` altındadır.
 
 ## Veri ve erişim
 

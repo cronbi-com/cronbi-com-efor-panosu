@@ -1,6 +1,6 @@
 # Sunucu API sözleşmesi — Faz 2
 
-Durum: Faz 2 teslimi ve ek denetimi commit edilip gönderildi. Faz 3'ün servis bağlantıları uygulandı; sonuçlar FAZ-3-SERVIS-TESLIM.md içindedir. Gerçek ekranlar sonraki iş grubudur. Üretim endpoint'i yayınlanmadı.
+Durum: Faz 2 teslimi ve ek denetimi commit edilip gönderildi. Faz 3'ün servis bağlantıları uygulandı; sonuçlar FAZ-3-SERVIS-TESLIM.md içindedir. Gerçek ekranlar yerel Auth/Edge servislerine bağlandı; kabul sonuçları FAZ-3-EKRAN-TESLIM.md içindedir. Üretim endpoint'i yayınlanmadı.
 
 Giriş noktası `supabase/functions/efor-api/index.ts`. İş kuralları `src/server` ve aynı `src/domain` kaynaklarından gelir; ücret formülünün ayrı SQL/istemci kopyası yoktur. Supabase CLI, functions dizini dışındaki modülleri de paylaşabilir: https://supabase.com/changelog/33613-deploy-edge-functions-from-cli-without-needing-docker-import-files-outside-of-supabase-directory
 
@@ -44,7 +44,9 @@ Bilinmeyen alanlar reddedilir. Ücret/kural doğrulaması kesin ondalık sözle�
 
 İlk kurulumda tüm parametreler ve kaynak henüz yoksa ayar bilgisi yine döner; fatura etkisi `unavailable` olur. Kullanılabilir fatura uydurulmaz. Sıfır çalışan bağlı yeni title'ın ayarları preview command içinde görünür.
 
-Bileşik title önizlemesinde oluşturulan geçici kimlik kalıcı değildir. Yeni title kaydında dönen gerçek id kullanılmalıdır. Önizleme title/ücret/atama/audit kaydı veya global sürüm bırakmaz. Mevcut `save_title`, `save_parameter` ve tekil atama komutları korunur; gerçek title formu ad ve ücret için bileşik komutu kullanacaktır.
+Bileşik title önizlemesinde sunucunun id verilmeden oluşturduğu geçici kimlik kalıcı değildir. Arayüz, yeni title ve düzeltme formuna bir UUID üretir; önizleme ve tekrar kayıt denemelerinde aynı kimliği korur. Böylece başarılı kayıt yanıtı bağlantıda kaybolduğunda yeni revizyonla tekrar deneme ikinci kayıt oluşturmaz. İşlem kaydetme yanıtındaki kimlikle doğrulanır. Önizleme title/ücret/atama/audit kaydı veya global sürüm bırakmaz. Mevcut `save_title`, `save_parameter` ve tekil atama komutları korunur; gerçek title formu ad ve ücret için bileşik komutu kullanır.
+
+Önizlemede `impact` ana ayın karşılaştırmasıdır; `impacts` ay adıyla birden fazla karşılaştırma taşır. Çalışan tanımı bütün açık ayları, düzeltme silme kendi hedef ayını, düzeltmenin başka aya taşınması eski ve yeni açık hedef ayları gösterir. Önce/sonra kişi birleşimi kullanılır; hesap dışına çıkan kişi sessizce listeden düşmez. Kapalı aylar bu karşılaştırmayla yeniden hesaplanmaz.
 
 ## Pano alanları
 

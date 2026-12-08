@@ -1,6 +1,6 @@
 # Faz 3 — Gerçek çalışan ve yönetici ekranları kapsamı
 
-Durum: Faz 3 başlatıldı. Altı servis bağlantısı uygulandı; 195 çekirdek/servis + 15 SQL + 8 gerçek bütünleşme testi geçti. [Servis teslimi](FAZ-3-SERVIS-TESLIM.md). Gerçek ekranlar sonraki iş grubudur. Bulut Supabase ayarı değiştirilmedi.
+Durum: Servisler ve gerçek ekranlar yerel Supabase ile doğrulandı. [Ekran teslimi ve denetim sonuçları](FAZ-3-EKRAN-TESLIM.md); [yerel başlatma](FAZ-3-YEREL-EKRANLAR.md). Kullanıcının görsel kabulü ve faz commitleri sonrasında bulut kurulumu adım adım ilerleyecek. Bulut Supabase ayarı değiştirilmedi.
 
 ## Amaç ve başlangıç
 
