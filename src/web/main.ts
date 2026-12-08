@@ -241,7 +241,7 @@ function loginView(message = "") {
   admin = null;
   review = null;
   main.className = "giris";
-  main.innerHTML = `<form class="doc" data-form="login"><div><div class="eyebrow">CronBI · Ekip puantajı</div><h1>Hak ediş<br><span>dökümü</span></h1></div><label for="username">Kullanıcı adı<input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="100"></label><label for="password">Şifre<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024"></label><button class="primary">Giriş</button><p class="form-error hata" role="alert">${esc(message)}</p><p class="not">Ekip veya yönetici hesabınızla giriş yapın.</p></form>`;
+  main.innerHTML = `<form class="doc" data-form="login"><div><div class="eyebrow">CronBI · Ekip puantajı</div><h1>Hak ediş<br><span>dökümü</span></h1></div><label for="username">Kullanıcı adı veya e-posta<input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></label><label for="password">Şifre<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024"></label><button class="primary">Giriş</button><p class="form-error hata" role="alert">${esc(message)}</p><p class="not">Ekip veya yönetici hesabınızla giriş yapın.</p></form>`;
   hydrateForms(main);
 }
 async function loadRoute() {

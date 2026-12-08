@@ -94,6 +94,22 @@ export function createApi(
     options.aliases.size !== 2
   )
     throw new DomainError("invalid_server_configuration");
+  const logins = new Map<
+    string,
+    { alias: string; email: string; role: "employee" | "admin" }
+  >();
+  for (const [configuredAlias, account] of options.aliases) {
+    const alias = configuredAlias.trim().toLowerCase();
+    const email = account.email.trim().toLowerCase();
+    if (!alias || alias.length > 100 || !email || email.length > 254)
+      throw new DomainError("invalid_server_configuration");
+    const identity = { alias, email, role: account.role };
+    for (const identifier of new Set([alias, email])) {
+      if (logins.has(identifier))
+        throw new DomainError("invalid_server_configuration");
+      logins.set(identifier, identity);
+    }
+  }
   const { repository: db, auth } = options;
   return async (request) => {
     const origin = request.headers.get("origin");
@@ -126,11 +142,14 @@ export function createApi(
         if (
           typeof body.username !== "string" ||
           typeof body.password !== "string" ||
-          body.username.length > 100 ||
+          body.username.length > 254 ||
           body.password.length > 1024
         )
           throw new ServiceError("invalid_credentials", 401);
-        const alias = body.username.trim().toLowerCase();
+        const identifier = body.username.trim().toLowerCase();
+        const entry = logins.get(identifier);
+        // Both accepted forms consume the same account bucket.
+        const alias = entry?.alias ?? identifier;
         const global = await db.rpc<boolean>("efor_login_limit", {
           bucket_key: await sha(`${options.loginSalt}:all`),
         });
@@ -139,7 +158,6 @@ export function createApi(
         });
         if (!global || !local)
           throw new ServiceError("login_temporarily_unavailable", 429);
-        const entry = options.aliases.get(alias);
         try {
           const session = await auth.signIn(
             entry?.email ?? "unknown-user@invalid.example",

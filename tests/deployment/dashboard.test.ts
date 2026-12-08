@@ -236,6 +236,26 @@ for (const modern of [true, false])
         body: { username: "cronbi-yonetim", password: "synthetic-password" },
         status: 200,
       },
+      ...[employeeEmail, adminEmail, `  ${employeeEmail.toUpperCase()}  `].map(
+        (username) => ({
+          path: "login",
+          body: { username, password: "synthetic-password" },
+          status: 200,
+        }),
+      ),
+      {
+        path: "login",
+        body: {
+          username: "unlisted@example.test",
+          password: "synthetic-password",
+        },
+        status: 401,
+      },
+      {
+        path: "login",
+        body: { username: adminEmail, password: "wrong" },
+        status: 401,
+      },
       {
         path: "login",
         body: { username: "cronbi-ekip", password: "wrong" },

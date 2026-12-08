@@ -577,3 +577,123 @@ test("Plane yenileme çalışan/girişsiz kullanıcıya kapalıdır; yönetici v
     503,
   );
 });
+
+for (const [role, alias, email] of [
+  ["employee", "cronbi-ekip", "employee@example.test"],
+  ["admin", "cronbi-yonetici", "admin@example.test"],
+] as const)
+  test(`${role} kısa adı ve tanımlı e-postası aynı Auth hesabını ve deneme sayacını kullanır`, async () => {
+    const f = fixture(role),
+      signedEmails: string[] = [];
+    const signIn = f.auth.signIn;
+    f.auth.signIn = async (email, password) => {
+      signedEmails.push(email);
+      return signIn(email, password);
+    };
+    for (const username of [alias, email, `  ${email.toUpperCase()}  `]) {
+      const response = await f.api(
+        req("login", { username, password: "synthetic-password" }, {}),
+      );
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).role, role);
+    }
+    assert.deepEqual(signedEmails, [email, email, email]);
+    const buckets = f.calls
+      .filter((c) => c.name === "efor_login_limit")
+      .map((c) => c.parameters.bucket_key);
+    assert.equal(buckets[1], buckets[3]);
+    assert.equal(buckets[3], buckets[5]);
+  });
+
+test("kısa ad/e-posta değiştirerek hesap deneme sınırı aşılamaz", async () => {
+  const f = fixture("employee"),
+    counts = new Map<unknown, number>();
+  const rpc = f.db.rpc;
+  f.db.rpc = async <T>(name: string, parameters: Record<string, unknown>) => {
+    if (name === "efor_login_limit") {
+      // Global budget remains ample; the account bucket is the limiting one.
+      const call = f.calls.filter((c) => c.name === "efor_login_limit").length;
+      f.calls.push({ name, parameters });
+      if (call % 2 === 0) return true as T;
+      const count = (counts.get(parameters.bucket_key) ?? 0) + 1;
+      counts.set(parameters.bucket_key, count);
+      return (count <= 2) as T;
+    }
+    return rpc<T>(name, parameters);
+  };
+  let authCalls = 0;
+  const signIn = f.auth.signIn;
+  f.auth.signIn = async (...args) => {
+    authCalls++;
+    return signIn(...args);
+  };
+  for (const [username, status] of [
+    ["cronbi-ekip", 200],
+    ["employee@example.test", 200],
+    ["EMPLOYEE@EXAMPLE.TEST", 429],
+  ] as const)
+    assert.equal(
+      (
+        await f.api(
+          req("login", { username, password: "synthetic-password" }, {}),
+        )
+      ).status,
+      status,
+    );
+  assert.equal(authCalls, 2);
+});
+
+test("e-posta girişi tanımsız hesabı, yanlış parolayı veya yanlış DB rolünü kabul etmez", async () => {
+  const f = fixture("employee");
+  for (const [username, password] of [
+    ["unlisted@example.test", "synthetic-password"],
+    ["employee@example.test", "wrong"],
+    ["admin@example.test", "synthetic-password"],
+  ]) {
+    const response = await f.api(req("login", { username, password }, {}));
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { error: "invalid_credentials" });
+  }
+});
+
+test("e-posta girişinde parola kenar boşlukları temizlenmez", async () => {
+  const f = fixture("employee");
+  let received = "";
+  f.auth.signIn = async (_email, password) => {
+    received = password;
+    throw new ServiceError("invalid_credentials", 401);
+  };
+  assert.equal(
+    (
+      await f.api(
+        req(
+          "login",
+          { username: "employee@example.test", password: " password " },
+          {},
+        ),
+      )
+    ).status,
+    401,
+  );
+  assert.equal(received, " password ");
+});
+
+test("iki hesabın çakışan e-postası veya kısa ad/e-posta kimliği sessizce seçilmez", () => {
+  const f = fixture();
+  for (const aliases of [
+    new Map([
+      ["team", { email: "same@example.test", role: "employee" as const }],
+      ["admin", { email: " SAME@example.test ", role: "admin" as const }],
+    ]),
+    new Map([
+      ["team", { email: "admin@example.test", role: "employee" as const }],
+      [
+        "admin@example.test",
+        { email: "other@example.test", role: "admin" as const },
+      ],
+    ]),
+  ])
+    assert.throws(() => createApi({ ...f.options, aliases }), {
+      message: "invalid_server_configuration",
+    });
+});
