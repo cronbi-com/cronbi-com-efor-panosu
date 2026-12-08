@@ -17,6 +17,7 @@
     "tests/**/*.ts",
     "supabase/functions/**/*.ts",
     "types/**/*.d.ts",
-    "scripts/*.ts"
+    "scripts/*.ts",
+    "vite.config.ts"
   ]
 }
