@@ -2,6 +2,7 @@ import { createApi } from "../../../src/server/api.ts";
 import { createSupabaseClients } from "../../../src/server/repository.ts";
 import { supabaseRuntimeKey } from "../../../src/server/environment.ts";
 import { importPlane } from "../../../src/ingest/import.ts";
+import { resizePlaneTasks } from "../../../src/ingest/sizing.ts";
 import { ServiceError } from "../../../src/server/repository.ts";
 
 const required = (name: string): string => {
@@ -20,6 +21,25 @@ if (employee === admin) throw new Error("Account aliases must differ");
 Deno.serve(
   createApi({
     ...clients,
+    resizeTasks:
+      Deno.env.get("EFOR_PLANE_WRITE_ENABLED") === "true"
+        ? (actor, month, revision, edits, acceptCurrent) =>
+            resizePlaneTasks(
+              clients.repository,
+              {
+                baseUrl: required("EFOR_PLANE_BASE_URL"),
+                workspace: required("EFOR_PLANE_WORKSPACE"),
+                projectId: required("EFOR_PLANE_PROJECT_ID"),
+                apiKey: required("EFOR_PLANE_API_KEY"),
+              },
+              actor,
+              month,
+              revision,
+              edits,
+              fetch,
+              acceptCurrent,
+            )
+        : undefined,
     refreshSource: (requestKey) => {
       const baseUrl = Deno.env.get("EFOR_PLANE_BASE_URL"),
         workspace = Deno.env.get("EFOR_PLANE_WORKSPACE"),

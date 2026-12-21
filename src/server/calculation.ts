@@ -37,6 +37,15 @@ export function computeReview(state: StoredState, month: string) {
     staffMemberIds: active.map((person) => person.member_id),
     excludedMemberIds: inactive,
     seenUnrated: state.seenUnrated,
+    excludedTaskKeys: [
+      ...new Set([
+        ...(state.taskExclusions ?? [])
+          .filter((row) => row.enabled)
+          .map((row) => row.task_key),
+        ...(state.settledExcludedTaskKeys ?? []),
+      ]),
+    ],
+    requireCompletedSizes: true,
   });
   const configuration = configurationFromState(state);
   const people = ledger.people.map((person) => {
@@ -80,6 +89,12 @@ export function computeReview(state: StoredState, month: string) {
     )
       blockers.push(`${adjustment.id}:adjustment_member_not_active`);
   if (state.sourceStatus !== "success") blockers.push("source_not_ready");
+  if (
+    (state.sizingOperations ?? []).some(
+      (op) => op.status === "writing" || op.status === "uncertain",
+    )
+  )
+    blockers.push("sizing_pending");
   if (!state.migrationReady) blockers.push("migration_not_ready");
   if (month >= state.currentMonth) blockers.push("month_not_ended");
   if (
@@ -125,6 +140,14 @@ export function computeReview(state: StoredState, month: string) {
     seenUnrated,
     sourceRunId: state.sourceRunId,
     sourceSyncedAt: state.sourceSyncedAt,
+    excludedTaskKeys: [
+      ...new Set([
+        ...(state.taskExclusions ?? [])
+          .filter((row) => row.enabled)
+          .map((row) => row.task_key),
+        ...(state.settledExcludedTaskKeys ?? []),
+      ]),
+    ].sort(),
     inputs: {
       source: state.source,
       configuration,
@@ -134,6 +157,7 @@ export function computeReview(state: StoredState, month: string) {
       adjustments: state.adjustments,
       paidTaskKeys: state.paidTaskKeys,
       seenUnrated: state.seenUnrated,
+      taskExclusions: state.taskExclusions ?? [],
     },
   };
 }

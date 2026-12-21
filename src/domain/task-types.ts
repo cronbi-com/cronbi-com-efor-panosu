@@ -31,6 +31,7 @@ export interface TaskLine {
   readonly taskKey: string;
   readonly code: string;
   readonly name: string;
+  readonly ancestors?: readonly { code: string; name: string }[];
   readonly sourceMonth: string | null;
   readonly late: boolean;
   readonly hourUnits: string | null;
@@ -45,6 +46,7 @@ export interface TaskLine {
 }
 export type ControlReason =
   | "size_conflict"
+  | "missing_size"
   | "legacy_size"
   | "unassigned"
   | "unknown_member"
@@ -68,6 +70,8 @@ export interface PersonLedger {
 export interface TaskContext {
   readonly periods: readonly Period[];
   readonly paidTaskKeys: readonly string[];
+  readonly excludedTaskKeys?: readonly string[];
+  readonly requireCompletedSizes?: boolean;
   readonly excludedMemberIds?: readonly string[];
   readonly staffMemberIds?: readonly string[];
   readonly seenUnrated?: readonly {

@@ -49,6 +49,24 @@ export class ApiError extends Error {
   }
 }
 const messages: Record<string, string> = {
+  close_not_prepared: "Güncel görevlerle kapanış hesabını yeniden hazırlayın.",
+  sizing_pending:
+    "Boylandırma işleminin sonucu doğrulanmalı. İşlem durumunu kontrol edin.",
+  plane_write_disabled: "Panelden Plane boylandırması henüz etkin değil.",
+  plane_write_forbidden:
+    "Plane hesabının bu görevi düzenleme yetkisi bulunmuyor.",
+  plane_task_changed:
+    "Görev etiketleri değişti. Güncel görevleri alıp boylandırmayı yeniden inceleyin.",
+  plane_write_uncertain:
+    "Boylandırmanın sonucu doğrulanamadı. İşlem durumunu kontrol edin; doğrulanmadan kesinleştirme yapılamaz.",
+  plane_write_failed:
+    "Boylandırma kaydedilemedi. Bağlantıyı ve işlem durumunu kontrol edin.",
+  plane_read_failed: "Plane görev bilgisi alınamadı. Yeniden deneyin.",
+  plane_invalid_labels:
+    "Görevin etiket bilgisi doğrulanamadı. Plane kaydını kontrol edin.",
+  size_label_not_found:
+    "Projede seçilen S/M/L etiketi bulunamadı veya birden fazla eşleşme var.",
+  invalid_task_selection: "Görev seçimi geçersiz. Güncel listeyi kontrol edin.",
   source_not_configured: "Plane bağlantı ayarları henüz tamamlanmadı.",
   source_fetch_failed:
     "Plane aktarımı tamamlanamadı. Son başarılı görev kaydı korundu; görünümü yenileyerek durumu kontrol edin.",
@@ -153,7 +171,13 @@ export function clients() {
       method: "POST",
       headers,
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(route === "refresh-source" ? 120000 : 20000),
+      signal: AbortSignal.timeout(
+        route === "size-tasks"
+          ? 240000
+          : ["refresh-source", "prepare-close"].includes(route)
+            ? 120000
+            : 20000,
+      ),
       credentials: "omit",
       cache: "no-store",
       redirect: "error",

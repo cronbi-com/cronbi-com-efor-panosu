@@ -4,6 +4,8 @@ import { state } from "../fixtures/server-state.ts";
 import { snapshot, item } from "../fixtures/tasks.ts";
 import { computeReview, boardResponse } from "../../src/server/calculation.ts";
 import { boardView, invoice } from "../../src/web/views/board.ts";
+import { calculatePayment } from "../../src/domain/payment.ts";
+import { exampleParameters } from "../fixtures/payment-cases.ts";
 import { previewHtml } from "../../src/web/views/preview.ts";
 import {
   feeForm,
@@ -26,6 +28,47 @@ test("sıfır saatli açık ayda fatura varmış gibi toplam veya kesinti göste
   assert.match(final, /0,00 TL/);
   assert.match(final, /Eksik efor formülü uygulanmadı/);
 });
+
+for (const [hours, tone] of [
+  ["0", "zero"],
+  ["150", "low"],
+  ["179.99", "low"],
+  ["180", "within"],
+  ["200", "within"],
+  ["220", "within"],
+  ["220.01", "high"],
+  ["230", "high"],
+  ["500", "high"],
+])
+  test(`${hours} saat göstergesi doğru aralıkta; ön hesap ve kesin ücret aynı formüle dayanır`, () => {
+    const review = computeReview(state(), "2026-12");
+    review.people[0]!.invoice = calculatePayment(hours!, exampleParameters);
+    const person = boardResponse(review, "review").people[0]!;
+    const html = invoice(person, "review");
+    assert.match(html, new RegExp(`effort-chart ${tone}`));
+    assert.match(
+      html,
+      new RegExp(
+        `aria-valuenow="${hours === "179.99" ? "179.99" : hours === "220.01" ? "220.01" : hours}"`,
+      ),
+    );
+    assert.match(html, /role="meter"/);
+    assert.match(html, /180–220 saat/);
+    assert.doesNotMatch(html, /Çizgili bölüm|aştınız|gösterir/);
+    if (Number(hours) > 220) assert.match(html, /class="effort-excess"/);
+    if (hours === "0") assert.match(html, /Eksik efor formülü uygulanmadı/);
+  });
+test("saat göstergesi kişiye ait hedef/toleransları kullanır; 180–220 sabit kodlanmaz", () => {
+  const review = computeReview(state(), "2026-12");
+  review.people[0]!.invoice = calculatePayment("120", {
+    ...exampleParameters,
+    targetHours: "100",
+  });
+  const html = invoice(boardResponse(review, "review").people[0]!, "review");
+  assert.match(html, /90–110 saat/);
+  assert.match(html, /Fazla efor: 10 saat/);
+  assert.doesNotMatch(html, /180–220/);
+});
 test("ücret açıklaması sunucunun yeni oran ve bedellerini kullanır", () => {
   const s = state();
   s.parameters[0]!.values = {
@@ -45,7 +88,7 @@ test("ücret açıklaması sunucunun yeni oran ve bedellerini kullanır", () => 
   assert.match(html, /92.620,00 TL/);
   assert.doesNotMatch(html, /280,00 TL/);
 });
-test("görev ve kişi metni HTML olarak işlenmez; etiketsiz görev yalnız kişi dökümündedir", () => {
+test("görev ve kişi metni HTML olarak işlenmez; tamamlanmış etiketsiz görev kapanışı engeller", () => {
   const s = state();
   s.staff[0]!.display_name = '<img src=x onerror="bad">';
   s.source = snapshot(
@@ -56,13 +99,29 @@ test("görev ve kişi metni HTML olarak işlenmez; etiketsiz görev yalnız kiş
   assert.doesNotMatch(html, /<img|<script>/);
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /Süre etiketi olmayan görevler/);
-  assert.equal(result.ledger.controls.length, 0);
+  assert.equal(result.ledger.controls.length, 1);
+  assert.deepEqual(result.ledger.controls[0]!.reasons, ["missing_size"]);
   const closure = closureView(s, "2026-12", {
     reviewId: "r",
     revision: s.revision,
     payload: result,
   });
   assert.doesNotMatch(closure, /Süre etiketi olmayan görevler|bad\(\)/);
+});
+test("çalışan dökümünde alt görevin üst görev kodu ve adı güvenli gösterilir", () => {
+  const s = state();
+  s.source = snapshot(
+    item("1", { name: "<img src=x onerror=bad>" }),
+    item("2", { name: "Takip kaydı", parent: "1" }),
+    item("3", { name: "Alt görev", parent: "2" }),
+  );
+  const review = computeReview(s, "2026-12");
+  const html = boardView(boardResponse(review, "review"), "person-a");
+  assert.match(html, /Üst görevler:/);
+  assert.match(html, /TASK-1 · &lt;img/);
+  assert.match(html, /TASK-2 · Takip kaydı/);
+  assert.doesNotMatch(html, /<img/);
+  assert.equal(review.people[0]!.invoice.hoursUnits, "300");
 });
 test("ücret formu kapsamı okunur gösterir, kapalı ayı kilitler; Kasım fark kaynağı seçilebilir", () => {
   const s = state();

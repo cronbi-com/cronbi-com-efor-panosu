@@ -26,12 +26,42 @@ export function status(
 function entry(label: string, value: string, css = ""): string {
   return `<div class="${css}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
 }
+export function effortBar(person: Person, phase: Board["phase"]): string {
+  const i = person.invoice,
+    worked = BigInt(i.hoursUnits),
+    low = BigInt(i.lowerHourUnits),
+    high = BigInt(i.upperHourUnits);
+  const h = Number(worked),
+    lower = Number(low),
+    upper = Number(high);
+  const maximum = Math.ceil(Math.max(upper * 1.2, h * 1.1, 100) / 100) * 100;
+  const percent = (n: number) =>
+    Math.max(0, Math.min(100, (n / maximum) * 100));
+  const tone =
+    worked === 0n
+      ? "zero"
+      : worked < low
+        ? "low"
+        : worked > high
+          ? "high"
+          : "within";
+  const caption =
+    worked === 0n
+      ? "Hesaba dahil çalışma yok."
+      : worked < low
+        ? `${phase === "ongoing" ? "Alt sınıra kalan" : "Eksik efor"}: ${units(String(low - worked))} saat.`
+        : worked > high
+          ? `Fazla efor: ${units(String(worked - high))} saat.`
+          : "Sabit bedel aralığında.";
+  return `<section class="effort-chart ${tone}" aria-label="Efor göstergesi"><div class="effort-heading"><b>${units(i.hoursUnits)} saat</b><span>Hedef ${units(i.targetHourUnits)} saat</span></div><div class="effort-axis"><div class="effort-track" role="meter" aria-label="Aylık çalışma saati" aria-valuemin="0" aria-valuemax="${maximum / 100}" aria-valuenow="${h / 100}" aria-valuetext="${esc(`${units(i.hoursUnits)} saat. ${caption}`)}"><i class="effort-range" style="left:${percent(lower)}%;width:${percent(upper) - percent(lower)}%" aria-hidden="true"></i><i class="effort-fill" style="width:${percent(h)}%" aria-hidden="true"></i>${worked > high ? `<i class="effort-excess" style="left:${percent(upper)}%;width:${percent(h) - percent(upper)}%" aria-hidden="true"></i>` : ""}<span class="effort-limit" style="left:${percent(lower)}%" aria-hidden="true"><small>${units(i.lowerHourUnits)}</small></span><span class="effort-limit" style="left:${percent(upper)}%" aria-hidden="true"><small>${units(i.upperHourUnits)}</small></span></div><div class="effort-ends" aria-hidden="true"><span>0</span><span>${units(String(maximum))} saat</span></div></div><p>${esc(caption)}</p><small>Sabit bedel aralığı ${units(i.lowerHourUnits)}–${units(i.upperHourUnits)} saat. Sınırlar dahildir.</small></section>`;
+}
 export function invoice(person: Person, phase: Board["phase"]): string {
   const i = person.invoice;
   const agreed = `<p>Anlaşılan sabit hizmet: <b>${money(i.contractedFixedNetCents)}</b> · KDV hariç. Saatlik efor farkı bedeli: <b>${money(i.hourlyRateCents)}</b> · KDV hariç.</p>`;
   const bounds = `<p>Aylık hedef ${units(i.targetHourUnits)} saat. Sabit bedel aralığı ${units(i.lowerHourUnits)}–${units(i.upperHourUnits)} saat (sınırlar dahil).</p>`;
+  const bar = effortBar(person, phase);
   if ("excessDraftNetCents" in i) {
-    return `<div class="invoice"><section class="basis"><h3>Ay devam ediyor</h3>${agreed}${bounds}<p>Şu ana kadar <b>${units(i.hoursUnits)} saat</b> tamamlandı. Ay sonu kontrolü ve yönetici kesinleştirmesi sonrasında fatura tutarı netleşir.</p>${BigInt(i.hoursUnits) === 0n ? "<p>Hiç çalışma olmadan kapanan ayın hizmet bedeli 0 TL olur.</p>" : ""}</section><section><h3>Anlaşma bilgisi</h3><dl>${entry("Sabit bedel · KDV hariç", money(i.contractedFixedNetCents))}${entry("Sabit bedel · KDV dahil", money(i.contractedFixedGrossCents))}</dl><p class="muted">Bu bilgi henüz kesilecek fatura değildir.</p>${BigInt(i.excessDraftNetCents) > 0n ? `<h3>Fazla efor taslağı</h3><dl>${entry("Ek efor · KDV hariç", money(i.excessDraftNetCents))}${entry(`KDV · %${units(i.vatBasisPoints)}`, money(i.excessDraftVatCents))}${entry("Ek efor · KDV dahil", money(i.excessDraftGrossCents))}</dl>` : "<p>Şu anda fazla efor taslağı bulunmuyor.</p>"}</section></div>`;
+    return `${bar}<div class="invoice"><section class="basis"><h3>Ay devam ediyor</h3><div class="entitlement"><small>Bu ayın hakedişi</small><strong>Henüz kesinleşmedi</strong></div>${agreed}${bounds}<p>Şu ana kadar <b>${units(i.hoursUnits)} saat</b> tamamlandı. Ay sonu kontrolü ve yönetici kesinleştirmesi sonrasında fatura tutarı netleşir.</p>${BigInt(i.hoursUnits) === 0n ? "<p>Hiç çalışma olmadan kapanan ayın hizmet bedeli 0 TL olur.</p>" : ""}</section><section><h3>Anlaşma bilgisi</h3><dl>${entry("Sabit bedel · KDV hariç", money(i.contractedFixedNetCents))}${entry("Sabit bedel · KDV dahil", money(i.contractedFixedGrossCents))}</dl><p class="muted">Bu bilgi henüz kesilecek fatura değildir.</p>${BigInt(i.excessDraftNetCents) > 0n ? `<h3>Fazla efor taslağı</h3><dl>${entry("Ek efor · KDV hariç", money(i.excessDraftNetCents))}${entry(`KDV · %${units(i.vatBasisPoints)}`, money(i.excessDraftVatCents))}${entry("Ek efor · KDV dahil", money(i.excessDraftGrossCents))}</dl>` : "<p>Şu anda fazla efor taslağı bulunmuyor.</p>"}</section></div>`;
   }
   const diffHours = BigInt(i.differenceHourUnits),
     difference = BigInt(i.effortDifferenceCents);
@@ -43,7 +73,11 @@ export function invoice(person: Person, phase: Board["phase"]): string {
         : diffHours > 0n
           ? `${units(i.hoursUnits)} − ${units(i.upperHourUnits)} = ${units(i.differenceHourUnits)} saat fazla. ${units(i.differenceHourUnits)} × ${money(i.hourlyRateCents)} = ${money(i.effortDifferenceCents)} ek ücret.`
           : "Çalışma sabit bedel aralığında. Efor farkı yok.";
-  return `<div class="invoice"><section class="basis"><h3>Hesap nasıl yapıldı?</h3>${agreed}${bounds}<p>${esc(explanation)}</p><p>${money(i.appliedFixedNetCents)} ${difference < 0n ? "−" : "+"} ${money(String(difference < 0n ? -difference : difference))} = <b>${money(i.serviceNetCents)}</b> hizmet bedeli.</p>${BigInt(i.adjustmentNetCents) !== 0n ? `<p>Geçmiş dönem düzeltmesi ayrıca ${money(i.adjustmentNetCents)}. Saat ve ilerleme yüzdesini değiştirmez.</p>` : ""}<p>Toplam nete %${units(i.vatBasisPoints)} KDV uygulandı. ${phase === "final" ? "Bu tutarlar kesinleşmiş kayıttır." : "Bu tutarlar yönetici kontrolünü bekliyor."}</p></section><section><h3>${phase === "final" ? "Kesin fatura dökümü" : "Ay sonu ön hesabı"}</h3><dl>${entry("Uygulanan sabit bedel", money(i.appliedFixedNetCents))}${entry("Efor farkı · KDV hariç", difference === 0n ? "Fark yok" : money(i.effortDifferenceCents))}${entry("Geçmiş dönem düzeltmesi · KDV hariç", money(i.adjustmentNetCents))}${entry("Toplam · KDV hariç", money(i.totalNetCents))}${entry(`KDV · %${units(i.vatBasisPoints)}`, money(i.vatCents))}${entry("Toplam · KDV dahil", money(i.totalGrossCents), "grand")}</dl>${i.blockers.length ? '<p class="alert">Hesap kontrol gerektiriyor; kesinleştirilemez.</p>' : ""}</section></div>`;
+  return `${bar}<div class="invoice"><section class="basis"><h3>${phase === "final" ? "Kesinleşmiş hakediş" : "Yönetici onayı bekleniyor"}</h3><div class="entitlement"><small>Hakediş · KDV hariç</small><strong>${money(i.totalNetCents)}</strong><span>KDV dahil toplam: ${money(i.totalGrossCents)}</span></div><p>${phase === "final" ? "Bu tutarlar kesinleşmiş kayıttır." : "Bu tutarlar yönetici kontrolünü bekliyor."}</p><details class="invoice-explanation"><summary>Hesap nasıl yapıldı?</summary>${agreed}${bounds}<p>${esc(explanation)}</p><p>${money(i.appliedFixedNetCents)} ${difference < 0n ? "−" : "+"} ${money(String(difference < 0n ? -difference : difference))} = <b>${money(i.serviceNetCents)}</b> hizmet bedeli.</p>${BigInt(i.adjustmentNetCents) !== 0n ? `<p>Geçmiş dönem düzeltmesi ayrıca ${money(i.adjustmentNetCents)}. Saat ve ilerleme yüzdesini değiştirmez.</p>` : ""}</details></section><section><h3>${phase === "final" ? "Kesin fatura dökümü" : "Ay sonu ön hesabı"}</h3><dl>${entry("Uygulanan sabit bedel", money(i.appliedFixedNetCents))}${entry(difference < 0n ? "Eksik efor indirimi · KDV hariç" : difference > 0n ? "Fazla efor ek bedeli · KDV hariç" : "Efor farkı · KDV hariç", difference === 0n ? "Fark yok" : money(i.effortDifferenceCents))}${entry("Geçmiş dönem düzeltmesi · KDV hariç", money(i.adjustmentNetCents))}${entry("Toplam · KDV hariç", money(i.totalNetCents))}${entry(`KDV · %${units(i.vatBasisPoints)}`, money(i.vatCents))}${entry("Toplam · KDV dahil", money(i.totalGrossCents), "grand")}</dl>${i.blockers.length ? '<p class="alert">Hesap kontrol gerektiriyor; kesinleştirilemez.</p>' : ""}</section></div>`;
+}
+export function taskParents(ancestors: TaskLine["ancestors"]): string {
+  if (!ancestors?.length) return "";
+  return `<small class="task-ancestry"><span>${ancestors.length === 1 ? "Üst görev" : "Üst görevler"}:</span> ${ancestors.map((parent) => `${esc(parent.code)} · ${esc(parent.name)}`).join(' <span aria-hidden="true">›</span> ')}</small>`;
 }
 function taskTable(
   title: string,
@@ -51,7 +85,7 @@ function taskTable(
   note = "",
 ): string {
   if (!tasks.length) return "";
-  return `<details class="task-list"><summary>${esc(title)} · ${tasks.length} görev</summary>${note ? `<p>${esc(note)}</p>` : ""}<div class="table-scroll" role="region" aria-label="${esc(title)}" tabindex="0"><table><thead><tr><th>Kod</th><th>Görev</th><th>Tarih / durum</th><th>Boy</th><th class="r">Saat</th></tr></thead><tbody>${tasks.map((t) => `<tr><td class="code">${esc(t.code)}</td><td>${esc(t.name)}${t.late ? '<small class="sub2">Geçmiş dönemden geldi</small>' : ""}</td><td>${esc(t.targetDate ?? t.doneDate ?? "Tarih eksik")}<small class="sub2">${esc(t.stateName)}</small></td><td>${esc(t.size ?? (t.sizeKind === "legacy" ? "Yeni boy gerekli" : t.sizeKind === "conflict" ? "Çakışan boy" : "Etiket yok"))}</td><td class="r">${t.hourUnits ? units(t.hourUnits) : "Sayılmadı"}</td></tr>`).join("")}</tbody></table></div></details>`;
+  return `<details class="task-list"><summary>${esc(title)} · ${tasks.length} görev</summary>${note ? `<p>${esc(note)}</p>` : ""}<div class="table-scroll" role="region" aria-label="${esc(title)}" tabindex="0"><table><thead><tr><th>Kod</th><th>Görev</th><th>Tarih / durum</th><th>Boy</th><th class="r">Saat</th></tr></thead><tbody>${tasks.map((t) => `<tr><td class="code">${esc(t.code)}</td><td>${esc(t.name)}${taskParents(t.ancestors)}${t.late ? '<small class="sub2">Geçmiş dönemden geldi</small>' : ""}</td><td>${esc(t.targetDate ?? t.doneDate ?? "Tarih eksik")}<small class="sub2">${esc(t.stateName)}</small></td><td>${esc(t.size ?? (t.sizeKind === "legacy" ? "Yeni boy gerekli" : t.sizeKind === "conflict" ? "Çakışan boy" : "Etiket yok"))}</td><td class="r">${t.hourUnits ? units(t.hourUnits) : "Sayılmadı"}</td></tr>`).join("")}</tbody></table></div></details>`;
 }
 export function boardView(board: Board, openPerson: string | null): string {
   const month = board.month;
@@ -88,7 +122,7 @@ export function boardView(board: Board, openPerson: string | null): string {
                 : p.invoice.excessDraftNetCents;
             const moneyLabel =
               BigInt(difference) !== 0n
-                ? `<small class="money ${s.css}">${BigInt(difference) > 0n ? "+" : ""}${money(difference)} <span class="muted">· KDV hariç${board.phase === "ongoing" ? " · taslak" : ""}</span></small>`
+                ? `<small class="money ${s.css}">${BigInt(difference) < 0n ? "Eksik efor indirimi: " : "Ek efor: "}${money(String(BigInt(difference) < 0n ? -BigInt(difference) : BigInt(difference)))} <span class="muted">· KDV hariç${board.phase === "ongoing" ? " · taslak" : ""}</span></small>`
                 : "";
             const calendarTasks = [...p.tasks.counted, ...p.tasks.open];
             return `<button class="row person" data-person="${esc(p.memberId)}" aria-expanded="${expanded}" aria-controls="person-${index}"><span class="who">${esc(p.displayName)}<small>${esc(p.titleName ?? "Ortak varsayılan")}</small><span class="status ${s.css}">${esc(s.text)}</span>${moneyLabel}</span><span class="days" aria-hidden="true" style="grid-template-columns:${grid}">${days

@@ -1,5 +1,6 @@
 import "./styles/base.css";
 import "./styles/app.css";
+import "./styles/closing.css";
 import { previewHtml } from "./views/preview.ts";
 import { hydrateControls, syncControls, closeControls } from "./controls.ts";
 import { validateForm, FormValidationError } from "./validation.ts";
@@ -38,6 +39,13 @@ import {
   type AdminTab,
   type Scope,
 } from "./views/admin.ts";
+import { closingTasks, isClosePrepared } from "../server/closing.ts";
+import {
+  taskSizingForm,
+  taskExclusionForm,
+  type ClosingWorkflow,
+} from "./views/closing.ts";
+import type { SizeEdit } from "../ingest/sizing.ts";
 import type { StoredState } from "../server/state.ts";
 import type { ComputedReview } from "../server/calculation.ts";
 import {
@@ -66,6 +74,15 @@ let review: {
   revision: string;
   payload: ComputedReview;
 } | null = null;
+let closing: ClosingWorkflow = {
+  status: "idle",
+  message: "",
+  selected: [],
+  taskTab: "pending",
+};
+let closingMonth = "";
+let modalTaskKeys: string[] = [];
+let modalSizeEdits: SizeEdit[] = [];
 let finalizeKey = "",
   lastHash = location.hash || "#pano",
   loadingId = 0,
@@ -229,7 +246,7 @@ function renderAdmin() {
         : tab === "rules"
           ? rulesForm(admin, effectiveMonth)
           : tab === "close"
-            ? closureView(admin, month, review)
+            ? closureView(admin, month, review, closing)
             : '<p role="status">Geçmiş yükleniyor…</p>';
   shell(content, true);
 }
@@ -240,6 +257,7 @@ function loginView(message = "") {
   legacy = null;
   admin = null;
   review = null;
+  closing = { status: "idle", message: "", selected: [], taskTab: "pending" };
   main.className = "giris";
   main.innerHTML = `<form class="doc" data-form="login"><div><div class="eyebrow">CronBI · Ekip puantajı</div><h1>Hak ediş<br><span>dökümü</span></h1></div><label for="username">Kullanıcı adı veya e-posta<input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254"></label><label for="password">Şifre<input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024"></label><button class="primary">Giriş</button><p class="form-error hata" role="alert">${esc(message)}</p><p class="not">Ekip veya yönetici hesabınızla giriş yapın.</p></form>`;
   hydrateForms(main);
@@ -279,11 +297,23 @@ async function loadRoute() {
       const s = await client.request<StoredState>("admin-state");
       if (id !== loadingId) return;
       admin = s;
+      if (closingMonth !== month) {
+        closingMonth = month;
+        closing = {
+          status: "idle",
+          message: "",
+          selected: [],
+          taskTab: "pending",
+        };
+        review = null;
+      }
       if (
         review &&
         (review.payload.month !== month || review.revision !== s.revision)
-      )
+      ) {
         review = null;
+        closing.status = "changed";
+      }
       renderAdmin();
       if (tab === "audit") {
         const audit =
@@ -353,6 +383,96 @@ async function saveCommand(
   review = null;
   inform("Değişiklik kaydedildi.");
   await loadRoute();
+}
+function adoptClosingState(state: StoredState) {
+  admin = state;
+  review = null;
+  closing = { status: "tasks", message: "", selected: [], taskTab: "pending" };
+  if (boot)
+    Object.assign(boot, {
+      revision: state.revision,
+      sourceStatus: state.sourceStatus,
+      sourceSyncedAt: state.sourceSyncedAt,
+    });
+  renderAdmin();
+}
+async function prepareClose() {
+  if (!admin) return;
+  review = null;
+  closing = {
+    ...closing,
+    status: "sync",
+    message: "Plane görevleri ve dönem bilgileri kontrol ediliyor.",
+  };
+  renderAdmin();
+  const deadline = Date.now() + 150000;
+  try {
+    for (;;) {
+      try {
+        const updated = await client.request<StoredState>("prepare-close", {
+          month,
+          revision: admin.revision,
+          requestKey: crypto.randomUUID(),
+        });
+        adoptClosingState(updated);
+        return;
+      } catch (error) {
+        if (
+          !(error instanceof ApiError) ||
+          !["import_running", "stale_revision"].includes(error.message) ||
+          Date.now() >= deadline
+        )
+          throw error;
+        closing.message = "Süren aktarımın tamamlanması bekleniyor.";
+        renderAdmin();
+        await new Promise((resolve) => window.setTimeout(resolve, 2000));
+        admin = await client.request<StoredState>("admin-state");
+      }
+    }
+  } catch (error) {
+    closing.status = "idle";
+    closing.message = errorText(error);
+    try {
+      admin = await client.request<StoredState>("admin-state");
+    } catch {
+      /* Son görünüm korunur. */
+    }
+    renderAdmin();
+    throw error;
+  }
+}
+function openSizing(keys: readonly string[]) {
+  if (!admin?.planeSizingEnabled) return;
+  const selected = closingTasks(admin, month).filter(
+    (t) => keys.includes(t.key) && !t.exclusion?.enabled && !t.settled,
+  );
+  if (!selected.length || selected.length > 20)
+    throw new FormValidationError(
+      "Bir işlemde en fazla 20 görev boylandırılabilir.",
+    );
+  modalTaskKeys = selected.map((t) => t.key);
+  modalSizeEdits = selected.map((t) => ({
+    requestKey: crypto.randomUUID(),
+    taskKey: t.key,
+    size: t.size.size ?? "S",
+    expectedLabels: t.labels,
+  }));
+  modal(taskSizingForm(selected));
+}
+function openExclusion(keys: readonly string[]) {
+  modalTaskKeys = [...keys];
+  if (modalTaskKeys.length) modal(taskExclusionForm(modalTaskKeys));
+}
+async function recoverClosing(error: unknown) {
+  review = null;
+  closing.status = "changed";
+  closing.message = errorText(error);
+  try {
+    admin = await client.request<StoredState>("admin-state");
+  } catch {
+    /* Hata mesajı ve son görünüm korunur. */
+  }
+  renderAdmin();
 }
 function commandFrom(form: HTMLFormElement): Record<string, unknown> {
   const data = new FormData(form),
@@ -479,6 +599,55 @@ async function handleForm(form: HTMLFormElement) {
       await loadRoute();
       return;
     }
+    if (form.dataset.form === "task-sizing") {
+      if (!admin) throw new ApiError("forbidden", 403);
+      const data = new FormData(form);
+      const edits = modalSizeEdits.map((edit) => ({
+        ...edit,
+        size: String(data.get(`size:${edit.taskKey}`)) as SizeEdit["size"],
+      }));
+      controls.forEach((c) => (c.disabled = true));
+      closing.status = "sync";
+      closing.message =
+        "Boylandırmalar kaydediliyor; görevler otomatik güncellenecek.";
+      renderAdmin();
+      try {
+        const result = await client.request<StoredState>("size-tasks", {
+          month,
+          revision: admin.revision,
+          edits,
+        });
+        form.dataset.dirty = "false";
+        dismissModal();
+        adoptClosingState(result);
+        inform("Boylandırmalar kaydedildi. Görevler güncellendi.");
+      } catch (error) {
+        await recoverClosing(error);
+        throw error;
+      }
+      return;
+    }
+    if (form.dataset.form === "task-exclusion") {
+      if (!admin) throw new ApiError("forbidden", 403);
+      const data = new FormData(form),
+        reason = String(data.get("exclusionReason")),
+        note = String(data.get("exclusionNote") ?? "").trim();
+      if (reason === "Diğer" && !note)
+        throw new FormValidationError("Dışlama gerekçesini açıklayın.");
+      controls.forEach((c) => (c.disabled = true));
+      await client.request("task-exclusions", {
+        month,
+        revision: admin.revision,
+        taskKeys: modalTaskKeys,
+        reason: reason + (note ? ` · ${note}` : ""),
+        enabled: true,
+      });
+      form.dataset.dirty = "false";
+      dismissModal();
+      adoptClosingState(await client.request<StoredState>("admin-state"));
+      inform("Dışlama kararı kaydedildi.");
+      return;
+    }
     if (form.dataset.form === "finalize") {
       if (!review) throw new ApiError("invalid_review", 409);
       controls.forEach((c) => (c.disabled = true));
@@ -507,12 +676,16 @@ async function handleForm(form: HTMLFormElement) {
     errorNode.textContent = errorText(error);
     if (
       error instanceof ApiError &&
-      error.message === "stale_revision" &&
+      ["stale_revision", "invalid_review", "close_not_prepared"].includes(
+        error.message,
+      ) &&
       admin
     ) {
       try {
         admin = await client.request<StoredState>("admin-state");
         review = null;
+        closing.status = "changed";
+        if (form.dataset.form === "finalize") renderAdmin();
       } catch {
         /* Girdi korunur; tekrar giriş/bağlantı gerekebilir. */
       }
@@ -663,6 +836,43 @@ document.addEventListener("change", async (event) => {
     renderAdminSelection();
     return;
   }
+  if (
+    target.hasAttribute("data-closing-select") ||
+    target.hasAttribute("data-closing-all")
+  ) {
+    if (!admin || !(target instanceof HTMLInputElement)) return;
+    const selected = new Set(closing.selected);
+    if (target.hasAttribute("data-closing-all")) {
+      const pending = closingTasks(admin, month).filter(
+        (t) => t.reasons.length && !t.exclusion?.enabled && !t.settled,
+      );
+      pending.forEach((t) =>
+        target.checked ? selected.add(t.key) : selected.delete(t.key),
+      );
+    } else if (target.checked) selected.add(target.dataset.closingSelect!);
+    else selected.delete(target.dataset.closingSelect!);
+    closing.selected = [...selected];
+    const key = target.dataset.closingSelect;
+    renderAdmin();
+    [
+      ...main.querySelectorAll<HTMLInputElement>(
+        "[data-closing-select],[data-closing-all]",
+      ),
+    ]
+      .find((e) =>
+        key
+          ? e.dataset.closingSelect === key
+          : e.hasAttribute("data-closing-all"),
+      )
+      ?.focus();
+    return;
+  }
+  if (target.name === "exclusionReason") {
+    const note = target
+      .closest("form")
+      ?.querySelector<HTMLTextAreaElement>('[name="exclusionNote"]');
+    if (note) note.required = target.value === "Diğer";
+  }
   if (target.hasAttribute("data-month")) {
     const view = location.hash.startsWith("#yonetim")
       ? `yonetim/${tab}`
@@ -782,6 +992,96 @@ document.addEventListener("click", async (event) => {
     return;
   }
   try {
+    if (button.dataset.closingTab) {
+      closing.taskTab = button.dataset.closingTab as ClosingWorkflow["taskTab"];
+      closing.selected = [];
+      renderAdmin();
+      return;
+    }
+    if (button.dataset.taskSize) {
+      openSizing([button.dataset.taskSize]);
+      return;
+    }
+    if (button.dataset.taskExclude) {
+      openExclusion([button.dataset.taskExclude]);
+      return;
+    }
+    if (button.dataset.taskRestore && admin) {
+      mutationBusy = true;
+      try {
+        if (
+          !(await ask(
+            '<h2 id="confirm-title">Dışlama geri alınsın mı?</h2><p>Görev yeniden dönem ve ödeme geçmişi kontrollerinden geçer. Kesinleşmiş dökümler değişmez.</p>',
+            "Dışlamayı geri al",
+          ))
+        )
+          return;
+        await client.request("task-exclusions", {
+          month,
+          revision: admin.revision,
+          taskKeys: [button.dataset.taskRestore],
+          reason: "Yönetici dışlama kararını geri aldı.",
+          enabled: false,
+        });
+        adoptClosingState(await client.request<StoredState>("admin-state"));
+      } catch (error) {
+        await recoverClosing(error);
+        throw error;
+      } finally {
+        mutationBusy = false;
+      }
+      return;
+    }
+    if (
+      (button.dataset.reconcileSizing || button.dataset.acceptSizing) &&
+      admin
+    ) {
+      const op = admin.sizingOperations?.find(
+        (o) =>
+          o.request_key ===
+          (button.dataset.reconcileSizing ?? button.dataset.acceptSizing),
+      );
+      if (!op) return;
+      if (op.month !== month) {
+        await go(`#yonetim/close?ay=${op.month}`);
+        return;
+      }
+      mutationBusy = true;
+      try {
+        if (
+          button.dataset.acceptSizing &&
+          !(await ask(
+            '<h2 id="confirm-title">Güncel Plane kaydı esas alınsın mı?</h2><p>Bekleyen yazma isteği tekrar gönderilmez. Plane üzerindeki mevcut kayıt alınır; boylandırma ve tutarlar yeniden incelenir.</p>',
+            "Güncel kaydı al",
+          ))
+        )
+          return;
+        closing.status = "sync";
+        closing.message = "Boylandırma işlemi doğrulanıyor.";
+        renderAdmin();
+        adoptClosingState(
+          await client.request<StoredState>("size-tasks", {
+            month,
+            revision: admin.revision,
+            acceptCurrent: Boolean(button.dataset.acceptSizing),
+            edits: [
+              {
+                requestKey: op.request_key,
+                taskKey: op.task_key,
+                size: op.size,
+                expectedLabels: op.expected_labels,
+              },
+            ],
+          }),
+        );
+      } catch (error) {
+        await recoverClosing(error);
+        throw error;
+      } finally {
+        mutationBusy = false;
+      }
+      return;
+    }
     if (button.dataset.tab)
       await go(
         `#yonetim/${button.dataset.tab}?ay=${encodeURIComponent(month)}`,
@@ -831,6 +1131,26 @@ document.addEventListener("click", async (event) => {
       }
     }
     switch (button.dataset.action) {
+      case "prepare-close":
+        if (!admin || !(await mayLeave())) break;
+        mutationBusy = true;
+        try {
+          await prepareClose();
+        } finally {
+          mutationBusy = false;
+        }
+        break;
+      case "closing-tasks":
+        review = null;
+        closing.status = "tasks";
+        renderAdmin();
+        break;
+      case "closing-size-selected":
+        openSizing(closing.selected);
+        break;
+      case "closing-exclude-selected":
+        openExclusion(closing.selected);
+        break;
       case "theme":
         themeToggle();
         break;
@@ -907,7 +1227,11 @@ document.addEventListener("click", async (event) => {
             revision: admin.revision,
           });
           finalizeKey = crypto.randomUUID();
+          closing.status = "review";
           renderAdmin();
+        } catch (error) {
+          await recoverClosing(error);
+          throw error;
         } finally {
           mutationBusy = false;
           (button as HTMLButtonElement).disabled = false;

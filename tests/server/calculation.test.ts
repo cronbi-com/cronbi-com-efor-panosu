@@ -81,3 +81,28 @@ test("kadro dışında kalan kişinin düzeltmesi sessizce atlanıp ay kapatıla
     result.blockers.includes("adjustment-a:adjustment_member_not_active"),
   );
 });
+test("önceki kapalı ayda görülen etiketsiz kayıt her ay yeniden eksik boy engeli oluşturmaz", () => {
+  const s = state();
+  s.periods[1] = { month: "2026-12", format: "v2", status: "closed" };
+  s.periods.push({ month: "2027-01", format: "v2", status: "open" });
+  s.source = snapshot(item("1", { labels: [] }));
+  s.seenUnrated = [
+    {
+      taskKey: JSON.stringify(["project-example", "1"]),
+      memberId: "person-a",
+      month: "2026-12",
+    },
+  ];
+  const previous = computeReview(s, "2027-01");
+  assert.deepEqual(previous.blockers, []);
+  assert.equal(previous.people[0]!.tasks.missingSize.length, 0);
+  s.source = snapshot(
+    item("1", { labels: [] }),
+    item("2", { labels: [], target_date: "2027-01-05" }),
+  );
+  assert.ok(
+    computeReview(s, "2027-01").blockers.some((b) =>
+      b.endsWith(":missing_size"),
+    ),
+  );
+});

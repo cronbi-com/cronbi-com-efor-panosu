@@ -2,6 +2,19 @@ import type { ParameterConfiguration } from "../domain/parameters.ts";
 import type { PaymentParameters } from "../domain/types.ts";
 import type { Period } from "../domain/periods.ts";
 
+export interface SizingOperation {
+  request_key: string;
+  actor_id: string;
+  month: string;
+  task_key: string;
+  size: "S" | "M" | "L";
+  expected_labels: string[];
+  target_labels: string[];
+  status: "writing" | "uncertain" | "verified" | "failed";
+  started_at: string;
+  finished_at: string | null;
+}
+
 export interface StoredState {
   revision: string;
   sourceStatus: "idle" | "running" | "success" | "failed";
@@ -46,6 +59,21 @@ export interface StoredState {
   }[];
   paidTaskKeys: string[];
   seenUnrated: { taskKey: string; memberId: string; month: string }[];
+  taskExclusions?: {
+    task_key: string;
+    reason: string;
+    enabled: boolean;
+    updated_at: string;
+    actor_id: string;
+  }[];
+  settledExcludedTaskKeys?: string[];
+  closePreparations?: {
+    month: string;
+    sourceRunId: string;
+    startedAt: string;
+  }[];
+  sizingOperations?: SizingOperation[];
+  planeSizingEnabled?: boolean;
 }
 export function configurationFromState(
   state: StoredState,

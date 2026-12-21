@@ -13,6 +13,8 @@ import { ServiceError } from "./repository.ts";
 import { describeSettingPreview } from "./settings.ts";
 import type { SettingPreview } from "./settings.ts";
 import { uuid, revision, validateCommand } from "./commands.ts";
+import { closingTasks, isClosePrepared, prepareClosing } from "./closing.ts";
+import type { SizeEdit } from "../ingest/sizing.ts";
 
 export interface ApiOptions {
   repository: Repository;
@@ -22,6 +24,15 @@ export interface ApiOptions {
   ingestSecret: string;
   allowedOrigin: string;
   refreshSource?: (requestKey: string) => Promise<unknown>;
+  resizeTasks?:
+    | ((
+        actor: string,
+        month: string,
+        revision: string,
+        edits: readonly SizeEdit[],
+        acceptCurrent?: boolean,
+      ) => Promise<void>)
+    | undefined;
 }
 async function sha(value: string): Promise<string> {
   return [
@@ -298,9 +309,138 @@ export function createApi(
             throw new ServiceError("source_not_configured", 503);
           return respond(await options.refreshSource(uuid(body.requestKey)));
         case "admin-state":
-          return respond(
-            await db.rpc("efor_state", { actor, admin_only: true }),
+          return respond({
+            ...(await db.rpc<StoredState>("efor_state", {
+              actor,
+              admin_only: true,
+            })),
+            planeSizingEnabled: Boolean(options.resizeTasks),
+          });
+        case "prepare-close": {
+          const month = validateMonth(body.month);
+          const state = await prepareClosing(
+            db,
+            options.refreshSource,
+            actor,
+            month,
+            revision(body.revision),
+            uuid(body.requestKey),
           );
+          return respond({
+            ...state,
+            planeSizingEnabled: Boolean(options.resizeTasks),
+          });
+        }
+        case "task-exclusions": {
+          const month = validateMonth(body.month);
+          const state = await db.rpc<StoredState>("efor_state", {
+            actor,
+            admin_only: true,
+          });
+          if (revision(body.revision) !== state.revision)
+            throw new ServiceError("stale_revision", 409);
+          if (
+            !Array.isArray(body.taskKeys) ||
+            !body.taskKeys.length ||
+            body.taskKeys.length > 200 ||
+            typeof body.enabled !== "boolean" ||
+            typeof body.reason !== "string" ||
+            !body.reason.trim() ||
+            body.reason.length > 2000
+          )
+            throw new ServiceError("invalid_task_selection");
+          const eligible = new Set(
+            closingTasks(state, month).map((t) => t.key),
+          );
+          if (
+            body.taskKeys.some(
+              (key) => typeof key !== "string" || !eligible.has(key),
+            )
+          )
+            throw new ServiceError("invalid_task_selection");
+          return respond(
+            await db.rpc("efor_task_exclusions", {
+              actor,
+              expected_revision: state.revision,
+              target_month: month,
+              task_keys: [...new Set(body.taskKeys)],
+              exclusion_reason: body.reason.trim(),
+              exclusion_enabled: body.enabled,
+            }),
+          );
+        }
+        case "size-tasks": {
+          if (!options.resizeTasks)
+            throw new ServiceError("plane_write_disabled", 503);
+          const month = validateMonth(body.month);
+          if (
+            !Array.isArray(body.edits) ||
+            !body.edits.length ||
+            body.edits.length > 20
+          )
+            throw new ServiceError("invalid_task_selection");
+          const edits: SizeEdit[] = body.edits.map((input) => {
+            const e = record(input);
+            if (
+              typeof e.taskKey !== "string" ||
+              e.taskKey.length > 800 ||
+              !["S", "M", "L"].includes(String(e.size)) ||
+              !Array.isArray(e.expectedLabels) ||
+              e.expectedLabels.length > 200 ||
+              e.expectedLabels.some(
+                (id) => typeof id !== "string" || id.length > 200,
+              )
+            )
+              throw new ServiceError("invalid_task_selection");
+            return {
+              requestKey: uuid(e.requestKey),
+              taskKey: e.taskKey,
+              size: e.size as SizeEdit["size"],
+              expectedLabels: [...new Set(e.expectedLabels as string[])].sort(),
+            };
+          });
+          if (
+            new Set(edits.map((e) => e.taskKey)).size !== edits.length ||
+            new Set(edits.map((e) => e.requestKey)).size !== edits.length
+          )
+            throw new ServiceError("invalid_task_selection");
+          const state = await db.rpc<StoredState>("efor_state", {
+            actor,
+            admin_only: true,
+          });
+          const eligible = new Set(
+            closingTasks(state, month)
+              .filter((t) => !t.exclusion?.enabled && !t.settled)
+              .map((t) => t.key),
+          );
+          if (edits.some((e) => !eligible.has(e.taskKey)))
+            throw new ServiceError("invalid_task_selection");
+          if (
+            body.acceptCurrent !== undefined &&
+            typeof body.acceptCurrent !== "boolean"
+          )
+            throw new ServiceError("invalid_body");
+          await options.resizeTasks(
+            actor,
+            month,
+            revision(body.revision),
+            edits,
+            body.acceptCurrent === true,
+          );
+          const updated = await db.rpc<StoredState>("efor_state", {
+            actor,
+            admin_only: true,
+          });
+          const synced = await prepareClosing(
+            db,
+            options.refreshSource,
+            actor,
+            month,
+            updated.revision,
+            crypto.randomUUID(),
+          );
+          return respond({ ...synced, planeSizingEnabled: true });
+        }
         case "audit":
           return respond(await db.rpc("efor_audit", { actor }));
         case "preview-command":
@@ -330,6 +470,8 @@ export function createApi(
           });
           if (revision(body.revision) !== state.revision)
             throw new ServiceError("stale_revision", 409);
+          if (!isClosePrepared(state, month))
+            throw new ServiceError("close_not_prepared", 409);
           const payload = computeReview(state, month);
           return respond(
             await db.rpc("efor_save_review", {

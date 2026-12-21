@@ -79,6 +79,14 @@ export async function seed(
   await db.exec(
     "create or replace function efor_private.current_month() returns text language sql stable set search_path='' as $$select '2027-02'::text$$;",
   );
+  // Kapanış hazırlığı da test takviminde gerçekleşir; üretim saati değiştirilmez.
+  await db.exec(`create function efor_private.test_closing_clock() returns trigger language plpgsql set search_path='' as $$ begin
+    if tg_op='INSERT' or new.request_key is distinct from old.request_key then
+      new.started_at := '2027-02-01T00:00:00Z'::timestamptz + (clock_timestamp()-date_trunc('day',clock_timestamp()));
+    end if;
+    return new;
+  end $$;
+  create trigger test_closing_clock before insert or update on efor_private.close_preparations for each row execute function efor_private.test_closing_clock();`);
   await db.exec(
     "begin; insert into efor_private.final_snapshots(month,payload) values('2026-11','{\"ay\":\"2026-11\",\"format\":\"v1\"}'); insert into efor_private.periods(month,status,format) values('2026-11','closed','v1');commit;",
   );
@@ -105,13 +113,28 @@ export async function seed(
     "update efor_private.runtime_state set migration_ready=true where singleton",
   );
   const rpc = repository(db);
+  const requestKey = crypto.randomUUID();
+  const initial = await rpc.rpc<{ revision: string }>("efor_state", {
+    actor: admin,
+  });
+  await rpc.rpc("efor_begin_close", {
+    actor: admin,
+    expected_revision: initial.revision,
+    target_month: "2026-12",
+    request_key: requestKey,
+  });
   const run = await rpc.rpc<{ id: string }>("efor_begin_import", {
-    request_key: crypto.randomUUID(),
+    request_key: requestKey,
   });
   await rpc.rpc("efor_finish_import", {
     run_id: run.id,
     source_payload: snapshot(item("1")),
     error_code: null,
+  });
+  await rpc.rpc("efor_complete_close", {
+    actor: admin,
+    target_month: "2026-12",
+    request_key: requestKey,
   });
   return rpc;
 }

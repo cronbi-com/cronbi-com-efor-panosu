@@ -45,6 +45,9 @@ const SQL_CODES = new Set([
   "empty_staff",
   "meeting_not_confirmed",
   "immutable_record",
+  "close_not_prepared",
+  "sizing_pending",
+  "invalid_task_selection",
 ]);
 
 /** PostgREST ve doğrudan PostgreSQL test taşıyıcısı aynı güvenli hata sözleşmesini kullanır. */
