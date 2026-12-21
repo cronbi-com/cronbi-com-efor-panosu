@@ -298,7 +298,7 @@ async function loadRoute() {
       const s = await client.request<StoredState>("admin-state");
       if (id !== loadingId) return;
       admin = s;
-      if (closingMonth !== month) {
+      if (closingMonth !== month || tab === "close") {
         closingMonth = month;
         closing = {
           status: "idle",
