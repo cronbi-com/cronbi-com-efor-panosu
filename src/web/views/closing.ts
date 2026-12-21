@@ -4,7 +4,14 @@ import {
   computeReview,
   type ComputedReview,
 } from "../../server/calculation.ts";
-import { esc, dateTime, money, monthName, units } from "../format.ts";
+import {
+  esc,
+  dateTime,
+  money,
+  monthName,
+  nextMonth,
+  units,
+} from "../format.ts";
 import { invoice, taskParents } from "./board.ts";
 
 export interface ClosingWorkflow {
@@ -12,6 +19,26 @@ export interface ClosingWorkflow {
   message: string;
   selected: readonly string[];
   taskTab: "pending" | "excluded" | "sized";
+  taskQuery?: string;
+}
+export function filterClosingTasks(
+  tasks: ReturnType<typeof closingTasks>,
+  query = "",
+) {
+  const term = query.trim().toLocaleLowerCase("tr-TR");
+  return term
+    ? tasks.filter((t) =>
+        [
+          t.code,
+          t.name,
+          ...t.owners,
+          ...t.ancestors.flatMap((a) => [a.code, a.name]),
+        ]
+          .join(" ")
+          .toLocaleLowerCase("tr-TR")
+          .includes(term),
+      )
+    : tasks;
 }
 export type ClosingReview = {
   reviewId: string;
@@ -61,25 +88,37 @@ export function closingView(
   const sized = tasks.filter(
     (t) => !t.exclusion?.enabled && !t.settled && !t.reasons.length,
   );
-  const list =
+  const tabTasks =
     workflow.taskTab === "excluded"
       ? excluded
       : workflow.taskTab === "sized"
         ? sized
         : unresolved;
+  const list = filterClosingTasks(tabTasks, workflow.taskQuery);
   const total = candidate.people.reduce(
     (sum, p) => sum + BigInt(p.invoice.totalGrossCents),
     0n,
   );
   const blockers = candidate.blockers;
-  const controls = blockers.length
-    ? `<div class="closing-notice"><b>Kesinleştirme öncesi kontroller</b><ul>${blockers
-        .map((reason) => {
-          const task = tasks.find((t) => reason.startsWith(t.key + ":"));
-          return `<li>${task ? `${esc(task.code)} · ` : ""}${esc(controlText(reason))}</li>`;
-        })
-        .join("")}</ul></div>`
-    : '<p class="closing-ok">Kapanışı engelleyen kayıt bulunmadı.</p>';
+  const otherBlockers = blockers.filter(
+    (reason) =>
+      reason !== "month_not_ended" &&
+      !tasks.some((t) => reason.startsWith(t.key + ":")),
+  );
+  const calendar = blockers.includes("month_not_ended")
+    ? `<p class="closing-calendar" role="status">${esc(monthName(month))} dönemi, 1 ${esc(monthName(nextMonth(month)))} tarihinde kesinleştirilebilir.</p>`
+    : "";
+  const controls =
+    calendar +
+    (unresolved.length
+      ? `<div class="closing-notice"><b>${unresolved.length} görev için karar gerekiyor.</b><p>Görevlerin boy ve atama bilgilerini kontrol edin.</p></div>`
+      : "") +
+    (otherBlockers.length
+      ? `<div class="closing-notice"><b>Kesinleştirme öncesi kontroller</b><ul>${otherBlockers.map((reason) => `<li>${esc(controlText(reason))}</li>`).join("")}</ul></div>`
+      : "") +
+    (!blockers.length
+      ? '<p class="closing-ok">Kapanışı engelleyen kayıt bulunmadı.</p>'
+      : "");
   const adjustments = s.adjustments.filter((a) => a.target_month === month);
   const correctionList = adjustments.length
     ? `<section class="closing-corrections"><h3>Dönem düzeltmeleri</h3>${adjustments.map((a) => `<div><b>${esc(s.staff.find((p) => p.member_id === a.member_id)?.display_name)}</b><p>${esc(a.reason)}</p><button class="btn" data-edit-adjustment="${esc(a.id)}">Düzenle</button><button class="btn" data-delete-adjustment="${esc(a.id)}">Sil</button></div>`).join("")}</section>`
@@ -97,7 +136,7 @@ export function closingView(
     )
     .join(
       "",
-    )}</nav>${workflow.taskTab === "pending" && list.length ? `<div class="closing-tools"><label class="check"><input type="checkbox" data-closing-all ${list.every((t) => workflow.selected.includes(t.key)) ? "checked" : ""}> Tümünü seç</label><span>${workflow.selected.length} seçili</span><button class="btn" data-action="closing-size-selected" ${!workflow.selected.length || !s.planeSizingEnabled ? "disabled" : ""}>Boylandır</button><button class="btn" data-action="closing-exclude-selected" ${!workflow.selected.length ? "disabled" : ""}>Dışla</button></div>` : ""}<div class="table-scroll" role="region" aria-label="Kapanış görevleri" tabindex="0"><table class="closing-task-table"><thead><tr>${workflow.taskTab === "pending" ? "<th>Seç</th>" : ""}<th>Görev</th><th>Çalışan</th><th>Boy / karar</th><th>İşlem</th></tr></thead><tbody>${list.length ? list.map((t) => `<tr>${workflow.taskTab === "pending" ? `<td><input type="checkbox" data-closing-select="${esc(t.key)}" aria-label="${esc(t.code)} seç" ${workflow.selected.includes(t.key) ? "checked" : ""}></td>` : ""}<td><small>${esc(t.code)}</small><b>${esc(t.name)}</b>${taskParents(t.ancestors)}</td><td>${t.owners.map(esc).join(", ") || "Atama yok"}</td><td>${t.exclusion?.enabled || t.settled ? `${esc(t.exclusion?.reason ?? "Kesin dönem kararı")}<small>${t.settled ? "Kesinleşmiş dönem" : "Yönetici geri alana kadar geçerli"}</small>` : t.size.size ? `${t.size.size} · ${units(t.size.hourUnits!)} saat` : t.reasons.map((r) => esc(controlText(r))).join(" · ")}</td><td><div class="closing-row-actions">${t.exclusion?.enabled || t.settled ? (t.settled ? '<span class="helper">Kesin dönem kararı</span>' : `<button class="btn" data-task-restore="${esc(t.key)}">Dışlamayı geri al</button>`) : `<button class="btn" data-task-size="${esc(t.key)}" ${s.planeSizingEnabled ? "" : "disabled"}>Boylandır</button><button class="btn" data-task-exclude="${esc(t.key)}">Dışla</button>`}</div></td></tr>`).join("") : '<tr><td colspan="5">Bu listede görev yok.</td></tr>'}</tbody></table></div>${!s.planeSizingEnabled ? '<p class="helper">Panelden Plane boylandırması henüz etkin değil. Plane üzerinde yapılan değişiklikler aktarımda alınır.</p>' : ""}<p class="helper">Dışlama Plane görevini silmez. Karar geri alınana kadar sonraki dönemlerde de geçerlidir; kesinleşmiş dökümler değişmez.</p>${correctionList}<div class="actions"><button class="btn" data-action="prepare-close">Görevleri güncelle</button><button class="btn primary" data-action="review" ${blockers.length ? "disabled" : ""}>Hesabı incele</button></div>`;
+    )}</nav><label class="closing-search">Görev ara<input type="search" data-closing-search maxlength="200" value="${esc(workflow.taskQuery ?? "")}" placeholder="Görev kodu, adı veya çalışan" autocomplete="off"></label><p class="helper" role="status">${list.length} görev${workflow.taskQuery?.trim() ? ` · ${tabTasks.length} kayıt içinde` : ""}</p>${workflow.taskTab === "pending" && list.length ? `<div class="closing-tools"><label class="check"><input type="checkbox" data-closing-all ${list.length && list.every((t) => workflow.selected.includes(t.key)) ? "checked" : ""}> Görünenleri seç</label><span>${workflow.selected.length} seçili</span><button class="btn" data-action="closing-size-selected" ${!workflow.selected.length || !s.planeSizingEnabled ? "disabled" : ""}>Boylandır</button><button class="btn" data-action="closing-exclude-selected" ${!workflow.selected.length ? "disabled" : ""}>Dışla</button></div>` : ""}<div class="table-scroll" role="region" aria-label="Kapanış görevleri" tabindex="0"><table class="closing-task-table"><thead><tr>${workflow.taskTab === "pending" ? "<th>Seç</th>" : ""}<th>Görev</th><th>Çalışan</th><th>Boy / karar</th><th>İşlem</th></tr></thead><tbody>${list.length ? list.map((t) => `<tr>${workflow.taskTab === "pending" ? `<td><input type="checkbox" data-closing-select="${esc(t.key)}" aria-label="${esc(t.code)} seç" ${workflow.selected.includes(t.key) ? "checked" : ""}></td>` : ""}<td><small>${esc(t.code)}</small><b>${esc(t.name)}</b>${taskParents(t.ancestors)}${t.late && t.sourceMonth ? `<small class="closing-carried">${esc(monthName(t.sourceMonth))} döneminden devreden</small>` : ""}</td><td>${t.owners.map(esc).join(", ") || "Atama yok"}</td><td>${t.exclusion?.enabled || t.settled ? `${esc(t.exclusion?.reason ?? "Kesin dönem kararı")}<small>${t.settled ? "Kesinleşmiş dönem" : "Yönetici geri alana kadar geçerli"}</small>` : t.size.size ? `${t.size.size} · ${units(t.size.hourUnits!)} saat` : t.reasons.map((r) => esc(controlText(r))).join(" · ")}</td><td><div class="closing-row-actions">${t.exclusion?.enabled || t.settled ? (t.settled ? '<span class="helper">Kesin dönem kararı</span>' : `<button class="btn" data-task-restore="${esc(t.key)}">Dışlamayı geri al</button>`) : `<button class="btn" data-task-size="${esc(t.key)}" ${s.planeSizingEnabled ? "" : "disabled"}>Boylandır</button><button class="btn" data-task-exclude="${esc(t.key)}">Dışla</button>`}</div></td></tr>`).join("") : `<tr><td colspan="5">${workflow.taskQuery?.trim() ? "Aramanızla eşleşen görev bulunamadı." : "Bu listede görev yok."}</td></tr>`}</tbody></table></div>${!s.planeSizingEnabled ? '<p class="helper">Panelden Plane boylandırması henüz etkin değil. Plane üzerinde yapılan değişiklikler aktarımda alınır.</p>' : ""}<p class="helper">Dışlama Plane görevini silmez. Karar geri alınana kadar sonraki dönemlerde de geçerlidir; kesinleşmiş dökümler değişmez.</p>${correctionList}<div class="actions"><button class="btn" data-action="prepare-close">Görevleri güncelle</button><button class="btn primary" data-action="review">Hesabı incele</button></div>`;
 }
 
 export function taskSizingForm(tasks: ReturnType<typeof closingTasks>) {

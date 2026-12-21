@@ -246,6 +246,20 @@ test("eski sürümle önizleme hesaplanıp kaydedilmez", async () => {
     false,
   );
 });
+test("PostgREST 204 yanıtında boş RPC gövdesi JSON olarak okunmaz", async () => {
+  const clients = createSupabaseClients(
+    "http://localhost",
+    "public",
+    "private",
+    async () => new Response(null, { status: 204 }),
+  );
+  for (const name of [
+    "efor_begin_close",
+    "efor_complete_close",
+    "efor_size_finish",
+  ])
+    assert.equal(await clients.repository.rpc<void>(name, {}), undefined);
+});
 test("veritabanı hatası ham içeriği sızdırmaz", async () => {
   const clients = createSupabaseClients(
     "http://localhost",

@@ -6,12 +6,147 @@ import { computeReview, boardResponse } from "../../src/server/calculation.ts";
 import { boardView, invoice } from "../../src/web/views/board.ts";
 import { calculatePayment } from "../../src/domain/payment.ts";
 import { exampleParameters } from "../fixtures/payment-cases.ts";
+import { closingTasks } from "../../src/server/closing.ts";
+import {
+  closingView,
+  filterClosingTasks,
+} from "../../src/web/views/closing.ts";
+import { controlText } from "../../src/web/views/admin.ts";
+import { taskKey } from "../../src/domain/tasks.ts";
 import { previewHtml } from "../../src/web/views/preview.ts";
 import {
   feeForm,
   adjustmentForm,
   closureView,
 } from "../../src/web/views/admin.ts";
+
+test("kapanışta 101 ilgisiz kayıt çıkartılır; ana listede yalnız 10 karar ve ayrı sekmede 45 boylandırılmış görev görünür", () => {
+  const s = state();
+  s.currentMonth = "2026-12";
+  s.planeSizingEnabled = true;
+  s.closePreparations = [
+    {
+      month: "2026-12",
+      sourceRunId: s.sourceRunId!,
+      startedAt: "2026-12-22T00:00:00Z",
+    },
+  ];
+  s.source = {
+    ...snapshot(
+      ...Array.from({ length: 10 }, (_, i) =>
+        item(String(i + 1), { labels: ["legacy-label"] }),
+      ),
+      ...Array.from({ length: 45 }, (_, i) => item(String(i + 11))),
+      ...Array.from({ length: 101 }, (_, i) =>
+        item(String(i + 56), {
+          labels: [],
+          assignees: [],
+          target_date: i < 95 ? "2026-11-27" : "2026-12-09",
+        }),
+      ),
+    ),
+    labels: { "label-s": "S", "legacy-label": "LG" },
+  };
+  const tasks = closingTasks(s, "2026-12");
+  assert.equal(tasks.length, 55);
+  assert.equal(tasks.filter((t) => t.reasons.length).length, 10);
+  const workflow = {
+    status: "tasks" as const,
+    message: "",
+    selected: [],
+    taskTab: "pending" as const,
+  };
+  const html = closingView(s, "2026-12", null, workflow, controlText);
+  assert.equal((html.match(/data-task-size=/g) ?? []).length, 10);
+  assert.match(html, /10 görev için karar gerekiyor/);
+  assert.match(html, /Boylandırılan · 45/);
+  assert.match(html, /1 Ocak 2027 tarihinde kesinleştirilebilir/);
+  assert.doesNotMatch(
+    html,
+    /TASK-11\b|TASK-56\b|Görev bir kişiye atanmamış|<ul>/,
+  );
+  assert.match(html, /data-action="review">Hesabı incele/);
+  const sized = closingView(
+    s,
+    "2026-12",
+    null,
+    { ...workflow, taskTab: "sized" },
+    controlText,
+  );
+  assert.equal((sized.match(/data-task-size=/g) ?? []).length, 45);
+  assert.match(sized, /TASK-11\b/);
+  const filtered = closingView(
+    s,
+    "2026-12",
+    null,
+    { ...workflow, taskQuery: "TASK-10" },
+    controlText,
+  );
+  assert.equal((filtered.match(/data-task-size=/g) ?? []).length, 1);
+  assert.match(filtered, /1 görev · 10 kayıt içinde/);
+  assert.deepEqual(filterClosingTasks(tasks, "TASK-156"), []);
+  const review = computeReview(s, "2026-12");
+  const preview = closingView(
+    s,
+    "2026-12",
+    { reviewId: "example", revision: s.revision, payload: review },
+    workflow,
+    controlText,
+  );
+  assert.match(
+    preview,
+    /<button class="btn primary" disabled>Onayla ve ayı kesinleştir/,
+  );
+});
+
+test("kapanış kapsamı seçilen aya göre değişir; ödenmiş ve kesin dışlanmış işler dönmez, geçerli devir açıkça gösterilir", () => {
+  const s = state();
+  s.periods.push({ month: "2027-01", status: "open", format: "v2" });
+  s.closePreparations = [
+    {
+      month: "2026-12",
+      sourceRunId: s.sourceRunId!,
+      startedAt: "2027-02-01T00:00:00Z",
+    },
+  ];
+  s.source = snapshot(
+    item("1", { target_date: "2026-11-05" }),
+    item("2", { target_date: "2026-12-05" }),
+    item("3", { target_date: "2027-01-05" }),
+    item("4", { target_date: "2026-11-05" }),
+    item("5", { target_date: "2026-11-05" }),
+  );
+  s.paidTaskKeys = [taskKey("project-example", "4")];
+  s.settledExcludedTaskKeys = [taskKey("project-example", "5")];
+  s.taskExclusions = ["1", "3", "4", "5"].map((id) => ({
+    task_key: taskKey("project-example", id),
+    reason: "Örnek karar",
+    enabled: true,
+    actor_id: "admin",
+    updated_at: "2026-12-01T00:00:00Z",
+  }));
+  assert.deepEqual(
+    closingTasks(s, "2026-12").map((t) => t.code),
+    ["TASK-1", "TASK-2"],
+  );
+  assert.deepEqual(
+    closingTasks(s, "2027-01").map((t) => t.code),
+    ["TASK-3"],
+  );
+  const html = closingView(
+    s,
+    "2026-12",
+    null,
+    { status: "tasks", message: "", selected: [], taskTab: "excluded" },
+    controlText,
+  );
+  assert.match(html, /Kasım 2026 döneminden devreden/);
+  assert.doesNotMatch(html, /TASK-3\b|TASK-4\b|TASK-5\b/);
+  assert.equal(
+    filterClosingTasks(closingTasks(s, "2026-12"), "örnek çalışan").length,
+    2,
+  );
+});
 
 test("sıfır saatli açık ayda fatura varmış gibi toplam veya kesinti gösterilmez", () => {
   const s = state();

@@ -69,6 +69,18 @@
 .closing-ok {
   color: var(--ok);
 }
+.closing-calendar {
+  padding: 0.85rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--wash);
+  line-height: 1.6;
+}
+.closing-search {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 32rem;
+  margin-top: 1.25rem;
+}
 .closing-tabs,
 .closing-tools,
 .closing-row-actions {
@@ -87,8 +99,20 @@
   margin: 0;
 }
 .closing-task-table {
-  min-width: 44rem;
+  min-width: 54rem;
   width: 100%;
+}
+.closing-task-table th:first-child:has(+ th:nth-last-child(4)) {
+  width: 3rem;
+}
+.closing-task-table th:last-child {
+  min-width: 9rem;
+}
+.closing-task-table th:nth-last-child(2) {
+  min-width: 12rem;
+}
+.closing-task-table th:nth-last-child(3) {
+  min-width: 10rem;
 }
 .closing-task-table td {
   vertical-align: top;
@@ -110,7 +134,10 @@
   margin: 0;
 }
 .closing-row-actions .btn {
-  font-size: 0.75rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  min-height: 2.75rem;
 }
 .closing-stats {
   display: grid;
