@@ -109,6 +109,8 @@ export function createSupabaseClients(
           body: JSON.stringify(parameters),
           redirect: "error",
         });
+        // PostgREST returns 204 with no body for functions returning void.
+        if (response.status === 204) return undefined as T;
         const result: unknown = await response.json();
         if (!response.ok) throw databaseError(result);
         return result as T;

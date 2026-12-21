@@ -4,6 +4,7 @@ import { computeReview } from "./calculation.ts";
 import type { StoredState } from "./state.ts";
 import type { Repository } from "./repository.ts";
 import { ServiceError } from "./repository.ts";
+import { completedMonth, createPeriodSelector } from "../domain/periods.ts";
 
 export function closingTasks(state: StoredState, month: string) {
   const review = computeReview(state, month);
@@ -20,12 +21,38 @@ export function closingTasks(state: StoredState, month: string) {
   const exclusions = new Map(
     (state.taskExclusions ?? []).map((e) => [e.task_key, e]),
   );
+  const choosePeriod = createPeriodSelector(state.periods);
+  const firstOpen = state.periods
+    .filter((p) => p.status === "open")
+    .map((p) => p.month)
+    .sort()[0];
+  const paid = new Set(state.paidTaskKeys);
+  const settled = new Set(state.settledExcludedTaskKeys ?? []);
   for (const e of state.taskExclusions ?? [])
     if (e.enabled) keys.add(e.task_key);
   return normalized.tasks
-    .filter((t) => keys.has(t.key))
+    .filter((t) => {
+      if (
+        !keys.has(t.key) ||
+        t.group !== "completed" ||
+        paid.has(t.key) ||
+        settled.has(t.key)
+      )
+        return false;
+      if (!t.assigneeIds.length && t.size.kind === "missing") return false;
+      const sourceMonth = completedMonth(t.group, t.targetDate, t.doneDate);
+      return sourceMonth === null
+        ? firstOpen === month
+        : choosePeriod(sourceMonth, false).month === month;
+    })
     .map((task) => ({
       ...task,
+      sourceMonth: completedMonth(task.group, task.targetDate, task.doneDate),
+      late:
+        choosePeriod(
+          completedMonth(task.group, task.targetDate, task.doneDate),
+          false,
+        ).kind === "late",
       ancestors: ancestry.get(task.id)!,
       exclusion: exclusions.get(task.key),
       settled: (state.settledExcludedTaskKeys ?? []).includes(task.key),

@@ -43,6 +43,7 @@ import { closingTasks, isClosePrepared } from "../server/closing.ts";
 import {
   taskSizingForm,
   taskExclusionForm,
+  filterClosingTasks,
   type ClosingWorkflow,
 } from "./views/closing.ts";
 import type { SizeEdit } from "../ingest/sizing.ts";
@@ -813,6 +814,22 @@ document.addEventListener("submit", (event) => {
 document.addEventListener("input", (event) => {
   const input = event.target as HTMLElement,
     form = input.closest<HTMLFormElement>("form");
+  if (
+    input instanceof HTMLInputElement &&
+    input.hasAttribute("data-closing-search")
+  ) {
+    if (mutationBusy) return;
+    const cursor = input.selectionStart;
+    closing.taskQuery = input.value;
+    closing.selected = [];
+    renderAdmin();
+    const search = main.querySelector<HTMLInputElement>(
+      "[data-closing-search]",
+    );
+    search?.focus();
+    if (cursor !== null) search?.setSelectionRange(cursor, cursor);
+    return;
+  }
   if (input instanceof HTMLInputElement) {
     input.setCustomValidity("");
     input.removeAttribute("aria-invalid");
@@ -843,8 +860,11 @@ document.addEventListener("change", async (event) => {
     if (!admin || !(target instanceof HTMLInputElement)) return;
     const selected = new Set(closing.selected);
     if (target.hasAttribute("data-closing-all")) {
-      const pending = closingTasks(admin, month).filter(
-        (t) => t.reasons.length && !t.exclusion?.enabled && !t.settled,
+      const pending = filterClosingTasks(
+        closingTasks(admin, month).filter(
+          (t) => t.reasons.length && !t.exclusion?.enabled && !t.settled,
+        ),
+        closing.taskQuery,
       );
       pending.forEach((t) =>
         target.checked ? selected.add(t.key) : selected.delete(t.key),
@@ -995,6 +1015,7 @@ document.addEventListener("click", async (event) => {
     if (button.dataset.closingTab) {
       closing.taskTab = button.dataset.closingTab as ClosingWorkflow["taskTab"];
       closing.selected = [];
+      closing.taskQuery = "";
       renderAdmin();
       return;
     }

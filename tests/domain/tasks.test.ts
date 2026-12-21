@@ -80,6 +80,39 @@ test("süre etiketli atamasız ve boy çakışması tek kontrol satırında", ()
   assert.equal(r.controls[0]!.blocking, true);
   assert.equal(r.people.length, 0);
 });
+for (const month of ["2026-12", "2027-01"] as const)
+  test(`${month}: atamasız ve boysuz kayıt kapanış borcu oluşturmaz; bilgi eklenince yeniden değerlendirilir`, () => {
+    const task = item("201", {
+      assignees: [],
+      labels: [],
+      target_date: `${month}-05`,
+    });
+    const inspect = (changes = {}) =>
+      buildMonthlyLedger(snapshot({ ...task, ...changes }), month, {
+        ...context,
+        requireCompletedSizes: true,
+      });
+    assert.deepEqual(inspect().controls, []);
+    assert.deepEqual(inspect().pendingTaskKeys, []);
+    assert.equal(inspect().people.length, 0);
+    assert.deepEqual(
+      inspect({ assignees: ["person-a"] }).controls[0]!.reasons,
+      ["missing_size"],
+    );
+    assert.deepEqual(
+      inspect({ labels: [{ name: "S" }] }).controls[0]!.reasons,
+      ["unassigned"],
+    );
+    assert.deepEqual(
+      inspect({ labels: [{ name: "T1" }] }).controls[0]!.reasons,
+      ["legacy_size", "unassigned"],
+    );
+    assert.equal(
+      inspect({ assignees: ["person-a"], labels: [{ name: "S" }] }).people[0]!
+        .hoursUnits,
+      "300",
+    );
+  });
 test("tüm atananlar dışlanmışsa yönetici uyarısı oluşmaz", () => {
   const r = ledger(
     item("1", { assignees: ["excluded"], labels: [{ name: "XL" }] }),

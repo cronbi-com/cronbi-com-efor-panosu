@@ -281,6 +281,9 @@ export function buildMonthlyLedger(
       continue;
     const assignees = task.assigneeIds.filter((id) => !excluded.has(id));
     if (task.assigneeIds.length > 0 && assignees.length === 0) continue;
+    // Kişisi ve süre bilgisi olmayan kayıt efor veya kapanış borcu oluşturmaz.
+    // Sonraki aktarımda kişi/boy eklenirse normal dönem kurallarıyla değerlendirilir.
+    if (!task.assigneeIds.length && task.size.kind === "missing") continue;
     const source = completedMonth(task.group, task.targetDate, task.doneDate);
     const choice = choosePeriod(source, false);
     const completed = task.group === "completed";

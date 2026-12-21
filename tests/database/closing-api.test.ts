@@ -5,7 +5,10 @@ import { createApi } from "../../src/server/api.ts";
 import { importPlane } from "../../src/ingest/import.ts";
 import { resizePlaneTasks } from "../../src/ingest/sizing.ts";
 import { snapshot, item } from "../fixtures/tasks.ts";
-import { ServiceError } from "../../src/server/repository.ts";
+import {
+  createSupabaseClients,
+  ServiceError,
+} from "../../src/server/repository.ts";
 import type { StoredState } from "../../src/server/state.ts";
 import type { ComputedReview } from "../../src/server/calculation.ts";
 
@@ -15,9 +18,36 @@ const old = "11111111-1111-4111-8111-111111111111",
   medium = "22222222-2222-4222-8222-222222222222",
   automatic = "33333333-3333-4333-8333-333333333333";
 const taskKey = JSON.stringify([project, task]);
-async function fixture(writeEnabled = true) {
+async function fixture(writeEnabled = true, includeUnassigned = false) {
   const db = await memoryDatabase(),
-    rpc = await seed(db);
+    database = await seed(db);
+  // Gerçek PostgREST gibi void RPC'leri gövdesiz 204 olarak taşı.
+  const rpc = createSupabaseClients(
+    "http://localhost",
+    "public",
+    "private",
+    async (input, init) => {
+      const request = new Request(input, init);
+      const name = new URL(request.url).pathname.split("/").at(-1)!;
+      try {
+        const result = await database.rpc(name, await request.json());
+        return [
+          "efor_begin_close",
+          "efor_complete_close",
+          "efor_size_finish",
+        ].includes(name)
+          ? new Response(null, { status: 204 })
+          : Response.json(result ?? null);
+      } catch (error) {
+        if (error instanceof ServiceError)
+          return Response.json(
+            { message: error.message },
+            { status: error.status },
+          );
+        throw error;
+      }
+    },
+  ).repository;
   const config = {
     baseUrl: "https://plane.example.test",
     workspace: "fixture",
@@ -31,7 +61,17 @@ async function fixture(writeEnabled = true) {
     return {
       ...base,
       members: [...base.members],
-      items: [...base.items],
+      items: [
+        ...base.items,
+        ...(includeUnassigned
+          ? [
+              item("cccccccc-cccc-4ccc-8ccc-cccccccccccc", {
+                labels: [],
+                assignees: [],
+              }),
+            ]
+          : []),
+      ],
       projectId: project,
       labels: { [old]: "LG", [medium]: "M", [automatic]: "otomasyon" },
     };
@@ -116,7 +156,7 @@ async function fixture(writeEnabled = true) {
   };
 }
 test("gerçek API + SQL + sahte Plane ile hazırlık, boylandırma, otomatik eşitleme ve kesinleştirme", async () => {
-  const f = await fixture();
+  const f = await fixture(true, true);
   try {
     let s = await f.state();
     const archived = await f.rpc.rpc("efor_final", {
