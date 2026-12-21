@@ -166,6 +166,19 @@ test("çok seviyeli hiyerarşide yalnız yaprak sayılır", () => {
     "300",
   );
 });
+test("alt görev üst görevlerin kod ve adlarını taşır; saatler ayrıca artmaz", () => {
+  const result = first(
+    item("1", { name: "Ana iş", labels: [{ name: "L" }] }),
+    item("2", { name: "Takip", parent: "1" }),
+    item("3", { name: "Alt çalışma", parent: "2" }),
+  );
+  assert.equal(result.hoursUnits, "300");
+  assert.deepEqual(result.counted[0]!.ancestors, [
+    { code: "TASK-1", name: "Ana iş" },
+    { code: "TASK-2", name: "Takip" },
+  ]);
+  assert.deepEqual(result.parents[0]!.ancestors, []);
+});
 test("eksik veya döngülü hiyerarşi reddedilir", () => {
   assert.throws(() => ledger(item("1", { parent: "missing" })));
   assert.throws(() =>

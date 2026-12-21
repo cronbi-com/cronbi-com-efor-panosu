@@ -170,6 +170,27 @@ export function normalizeSnapshot(input: unknown): {
   };
 }
 
+/** Plane hiyerarşisi yalnız gösterim bağlamıdır; süre hesabını değiştirmez. */
+export function taskAncestry(tasks: readonly NormalizedTask[]) {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const result = new Map<string, readonly { code: string; name: string }[]>();
+  for (const task of tasks) {
+    const ancestors: { code: string; name: string }[] = [];
+    let parentId = task.parentId;
+    const visited = new Set([task.id]);
+    while (parentId !== null) {
+      const parent = byId.get(parentId);
+      if (!parent || visited.has(parentId))
+        throw new DomainError("invalid_hierarchy");
+      visited.add(parentId);
+      ancestors.unshift({ code: parent.code, name: parent.name });
+      parentId = parent.parentId;
+    }
+    result.set(task.id, ancestors);
+  }
+  return result;
+}
+
 export function buildMonthlyLedger(
   input: unknown,
   month: string,
@@ -185,6 +206,7 @@ export function buildMonthlyLedger(
   )
     throw new DomainError("not_open_v2_period");
   const { tasks, members } = normalizeSnapshot(input);
+  const ancestry = taskAncestry(tasks);
   const choosePeriod = createPeriodSelector(context.periods);
   const firstOpenMonth = context.periods
     .filter((period) => period.status === "open")
@@ -193,6 +215,7 @@ export function buildMonthlyLedger(
   const memberSet = new Set(members);
   const excluded = new Set(stringList(context.excludedMemberIds ?? []));
   const paid = new Set(stringList(context.paidTaskKeys));
+  const excludedTasks = new Set(stringList(context.excludedTaskKeys ?? []));
   const closed = new Set(
     context.periods
       .filter((period) => period.status === "closed")
@@ -250,7 +273,12 @@ export function buildMonthlyLedger(
   const controls: TaskControl[] = [];
   const pending: string[] = [];
   for (const task of tasks) {
-    if (task.group === "cancelled" || paid.has(task.key)) continue;
+    if (
+      task.group === "cancelled" ||
+      paid.has(task.key) ||
+      excludedTasks.has(task.key)
+    )
+      continue;
     const assignees = task.assigneeIds.filter((id) => !excluded.has(id));
     if (task.assigneeIds.length > 0 && assignees.length === 0) continue;
     const source = completedMonth(task.group, task.targetDate, task.doneDate);
@@ -273,8 +301,18 @@ export function buildMonthlyLedger(
           Boolean(endMonth && endMonth >= HISTORY_START && endMonth < month));
     if (!relevant) continue;
     const parentSuppressed = children.has(task.id);
-    const hasDuration = task.size.kind !== "missing";
+    const hasDuration =
+      task.size.kind !== "missing" || context.requireCompletedSizes === true;
     const reasons: ControlReason[] = [];
+    if (
+      completed &&
+      !parentSuppressed &&
+      task.size.kind === "missing" &&
+      context.requireCompletedSizes &&
+      (!assignees.length ||
+        assignees.some((id) => !seen.has(JSON.stringify([task.key, id]))))
+    )
+      reasons.push("missing_size");
     if (!parentSuppressed && task.size.kind === "conflict")
       reasons.push("size_conflict");
     if (!parentSuppressed && task.size.kind === "legacy")
@@ -306,6 +344,7 @@ export function buildMonthlyLedger(
       taskKey: task.key,
       code: task.code,
       name: task.name,
+      ancestors: ancestry.get(task.id)!,
       sourceMonth: source,
       late: choice.kind === "late",
       hourUnits: parentSuppressed || undated ? null : task.size.hourUnits,

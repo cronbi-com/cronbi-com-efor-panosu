@@ -95,7 +95,7 @@ test("SQL migration, RLS ve RPC izinleri gerçek Postgres motorunda", async () =
     const tables = await db.query<{ tablename: string; rowsecurity: boolean }>(
       "select tablename,rowsecurity from pg_tables where schemaname='efor_private'",
     );
-    assert.equal(tables.rows.length, 14);
+    assert.equal(tables.rows.length, 17);
     assert.ok(tables.rows.every((row) => row.rowsecurity));
     for (const role of ["anon", "authenticated"]) {
       await db.exec(`set role ${role}`);

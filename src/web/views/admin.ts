@@ -1,3 +1,4 @@
+import { closingView, type ClosingWorkflow } from "./closing.ts";
 import type { StoredState } from "../../server/state.ts";
 import { configurationFromState } from "../../server/state.ts";
 import { resolveParameters } from "../../domain/parameters.ts";
@@ -185,6 +186,9 @@ export const controlNames: Record<string, string> = {
   month_not_ended: "Takvim ayı henüz bitmedi",
   older_open_period: "Önce daha eski açık dönem kapanmalı",
   empty_staff: "Hesaba dahil çalışan yok",
+  missing_size: "S/M/L boylandırması eksik",
+  sizing_pending: "Boylandırma işlemi doğrulanmalı",
+  close_not_prepared: "Güncel kapanış hesabı hazırlanmalı",
   legacy_size: "Yeni S/M/L boylandırması gerekli",
   size_conflict: "Birden fazla süre etiketi var",
   unassigned: "Görev bir kişiye atanmamış",
@@ -206,44 +210,20 @@ export function closureView(
     payload: ComputedReview;
     revision: string;
   } | null,
+  workflow?: ClosingWorkflow,
 ): string {
-  const closed = s.periods.find((p) => p.month === month)?.status === "closed";
-  const isOpen = s.periods.some(
-    (p) => p.month === month && p.status === "open",
-  );
   const newPeriod = s.periods.length
     ? nextMonth(
         [...s.periods].sort((a, b) => a.month.localeCompare(b.month)).at(-1)!
           .month,
       )
     : "2026-12";
-  const blockerLabel = (code: string) => {
-    const owner = s.staff.find((p) => code.startsWith(p.member_id + ":"));
-    const correction = s.adjustments.find((a) => code.startsWith(a.id + ":"));
-    const task = review?.payload.ledger.controls.find((c) =>
-      code.startsWith(c.taskKey + ":"),
-    );
-    const label =
-      owner?.display_name ??
-      (correction
-        ? s.staff.find((p) => p.member_id === correction.member_id)
-            ?.display_name
-        : null) ??
-      task?.code;
-    return (label ? label + " · " : "") + controlText(code);
-  };
-  return `<h2>${esc(monthName(month))} · Kapanış kontrolü</h2><p>Son başarılı aktarım: ${esc(dateTime(s.sourceSyncedAt))}</p>${closed ? '<p class="helper">Bu dönem kesinleşmiş. Dökümü çalışan panosundan görüntüleyebilirsiniz. Geçmiş dönem farkı için açık bir hedef ayda parasal düzeltme ekleyin.</p>' : !isOpen ? '<p class="helper">Bu dönem henüz açılmamış. Aşağıdaki yeni dönem alanından açabilirsiniz.</p>' : `<div class="actions"><button class="btn primary" data-action="review">Kontrol dökümünü oluştur</button><button class="btn" data-action="new-adjustment">Düzeltme ekle</button></div>`}${
-    s.adjustments.filter((a) => a.target_month === month).length
-      ? `<h3 class="spacer">Dönem düzeltmeleri</h3><div class="adjustment-list">${s.adjustments
-          .filter((a) => a.target_month === month)
-          .map(
-            (a) =>
-              `<div><b>${esc(s.staff.find((p) => p.member_id === a.member_id)?.display_name ?? "Kişi")}</b><p>${esc(a.source_month)} dönemi · ${a.direction === "credit" ? "Ek ödeme" : "İndirim"} · ${money(String(parseDecimal(a.amount_net)))} · KDV hariç</p><p>${esc(a.reason)}</p>${closed ? "" : `<div class="actions"><button class="btn" data-edit-adjustment="${esc(a.id)}">Düzenle</button><button class="btn" data-delete-adjustment="${esc(a.id)}">Sil</button></div>`}</div>`,
-          )
-          .join("")}</div>`
-      : ""
-  }${review && isOpen ? `<section class="spacer"><h3>Kontrol sonucu</h3>${review.payload.blockers.length ? `<div class="alert"><b>Kesinleştirmeden önce çözülmesi gerekenler</b><ul>${review.payload.blockers.map((b) => `<li>${esc(blockerLabel(b))}</li>`).join("")}</ul></div>` : '<p class="helper">Hesapta kapanışı engelleyen kayıt bulunmadı. Toplantı mutabakatını doğrulayın.</p>'}${review.payload.ledger.controls.length ? `<div class="table-scroll" role="region" aria-label="Görev kontrolleri" tabindex="0"><table><thead><tr><th>Görev</th><th>Kontrol</th></tr></thead><tbody>${review.payload.ledger.controls.map((c) => `<tr><td>${esc(c.code)}</td><td>${c.reasons.map((r) => esc(controlText(r))).join(" · ")}</td></tr>`).join("")}</tbody></table></div>` : ""}<div class="table-scroll closure-scroll" role="region" aria-label="Kapanış tutarları" tabindex="0"><table class="closure-table"><thead><tr><th>Çalışan</th><th>Saat</th><th>Efor farkı · KDV hariç</th><th>Toplam · KDV dahil</th><th>Düzeltme</th></tr></thead><tbody>${review.payload.people.map((p) => `<tr><td>${esc(p.displayName)}</td><td>${units(p.invoice.hoursUnits)}</td><td>${BigInt(p.invoice.effortDifferenceCents) === 0n ? "Fark yok" : money(p.invoice.effortDifferenceCents)}</td><td>${money(p.invoice.totalGrossCents)}</td><td><button class="btn" data-adjust-person="${esc(p.memberId)}">Düzeltme ekle</button></td></tr>`).join("")}</tbody></table></div>${review.payload.people.map((p) => `<details><summary>${esc(p.displayName)} · Hesap açıklaması</summary>${invoice(p, "review")}</details>`).join("")}<form data-form="finalize"><label class="check"><input type="checkbox" name="meetingConfirmed" required> Toplantıda görevler ve tutarlar kontrol edildi; çalışanlarla mutabakat tamamlandı.</label><p class="form-error" role="alert"></p><div class="actions"><button class="btn primary" ${review.payload.blockers.length ? "disabled" : ""}>Ayı kesinleştir</button></div></form></section>` : ""}<details class="spacer"><summary>Yeni dönem aç</summary><form data-form="period" data-dirty="false">${field("month", "Yeni dönem", newPeriod, { type: "month", prefix: "open" })}<p class="form-error" role="alert"></p><div class="actions"><button class="btn">Dönemi incele</button></div></form></details>`;
+  return (
+    closingView(s, month, review, workflow, controlText) +
+    `<details class="spacer"><summary>Yeni dönem aç</summary><form data-form="period" data-dirty="false">${field("month", "Yeni dönem", newPeriod, { type: "month", prefix: "open" })}<p class="form-error" role="alert"></p><div class="actions"><button class="btn">Dönemi incele</button></div></form></details>`
+  );
 }
+
 export function adjustmentForm(
   s: StoredState,
   month: string,
@@ -263,6 +243,11 @@ const events: Record<string, string> = {
   delete_adjustment: "Parasal düzeltme silindi",
   open_period: "Dönem açıldı",
   period_finalized: "Dönem kesinleştirildi",
+  task_exclusion_changed: "Görev dışlama kararı değiştirildi",
+  task_sizing_started: "Görev boylandırması başlatıldı",
+  task_sizing_verified: "Görev boylandırması doğrulandı",
+  task_sizing_uncertain: "Görev boylandırması doğrulama bekliyor",
+  task_sizing_failed: "Görev boylandırması tamamlanamadı",
   import_started: "Görev aktarımı başladı",
   import_succeeded: "Görev aktarımı tamamlandı",
   import_failed: "Görev aktarımı başarısız",
