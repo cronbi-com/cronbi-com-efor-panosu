@@ -20,6 +20,78 @@ import {
   closureView,
 } from "../../src/web/views/admin.ts";
 
+test("kapanış sekmesi kayıtlı hazırlık ve önizleme olsa da güncelleme adımıyla açılır; açık akış ilerleyebilir", () => {
+  const s = state();
+  s.closePreparations = [
+    {
+      month: "2026-12",
+      sourceRunId: s.sourceRunId!,
+      startedAt: "2027-02-01T00:00:00Z",
+    },
+  ];
+  const review = {
+    reviewId: "example",
+    revision: s.revision,
+    payload: computeReview(s, "2026-12"),
+  };
+  const start = closingView(s, "2026-12", review, undefined, controlText);
+  assert.match(
+    start,
+    /aria-current="step"[^>]*><span>1<\/span>Verileri güncelle/,
+  );
+  assert.match(start, /data-action="prepare-close"/);
+  assert.doesNotMatch(
+    start,
+    /data-closing-tab|data-form="finalize"|Toplam · KDV dahil/,
+  );
+  const workflow = {
+    status: "tasks" as const,
+    message: "",
+    selected: [],
+    taskTab: "pending" as const,
+  };
+  const tasks = closingView(s, "2026-12", null, workflow, controlText);
+  assert.match(tasks, /data-closing-tab/);
+  assert.match(
+    closingView(
+      s,
+      "2026-12",
+      review,
+      { ...workflow, status: "review" },
+      controlText,
+    ),
+    /data-form="finalize"/,
+  );
+});
+
+test("başlangıca dönüş belirsiz Plane işlemini gizlemez; hazırlık kilitli ve doğrulama erişilebilir kalır", () => {
+  const s = state();
+  s.sizingOperations = [
+    {
+      request_key: "pending",
+      actor_id: "admin",
+      month: "2026-12",
+      task_key: taskKey("project-example", "1"),
+      size: "S",
+      expected_labels: [],
+      target_labels: ["label-s"],
+      status: "uncertain",
+      started_at: new Date().toISOString(),
+      finished_at: null,
+    },
+  ];
+  const html = closingView(s, "2026-12", null, undefined, controlText);
+  assert.match(html, /Boylandırma işlemi doğrulama bekliyor/);
+  assert.match(html, /data-reconcile-sizing="pending"/);
+  assert.match(html, /data-action="prepare-close" disabled/);
+  assert.doesNotMatch(html, /data-form="finalize"/);
+  s.periods[1] = { ...s.periods[1]!, status: "closed" };
+  assert.match(
+    closingView(s, "2026-12", null, undefined, controlText),
+    /Kesinleşmiş dönem/,
+  );
+});
+
 test("kapanışta 101 ilgisiz kayıt çıkartılır; ana listede yalnız 10 karar ve ayrı sekmede 45 boylandırılmış görev görünür", () => {
   const s = state();
   s.currentMonth = "2026-12";

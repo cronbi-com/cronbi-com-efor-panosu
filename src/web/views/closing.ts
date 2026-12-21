@@ -63,9 +63,12 @@ export function closingView(
     return `<h2>${esc(monthName(month))} · Kesinleşmiş dönem</h2><p class="helper">Dönemin görevleri ve tutarları değişmez. Dökümü çalışan panosundan görüntüleyebilirsiniz.</p>`;
   if (!period)
     return `<h2>${esc(monthName(month))}</h2><p class="helper">Dönem henüz açılmamış.</p>`;
-  const ready = isClosePrepared(s, month),
+  const ready =
+      workflow.status !== "idle" &&
+      workflow.status !== "changed" &&
+      isClosePrepared(s, month),
     pendingOps = s.sizingOperations ?? [];
-  const step = workflow.status === "sync" ? 0 : review ? 2 : ready ? 1 : 0;
+  const step = workflow.status === "sync" || !ready ? 0 : review ? 2 : 1;
   const progress = `<ol class="closing-steps" aria-label="Kapanış adımları">${["Verileri güncelle", "Görevleri kontrol et", "Hesabı incele", "Kesinleştir"].map((name, i) => `<li ${i === step ? 'aria-current="step"' : ""} class="${i < step ? "done" : ""}"><span>${i < step ? "✓" : i + 1}</span>${name}</li>`).join("")}</ol>`;
   const heading = `<div class="closing-heading"><div><h2>${esc(monthName(month))} · Kapanış kontrolü</h2><p class="helper">Son başarılı aktarım: ${esc(dateTime(s.sourceSyncedAt))}</p></div><span class="closing-badge">Açık dönem</span></div>${progress}`;
   const changes =
