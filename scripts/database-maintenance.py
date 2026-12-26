@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 
 IMAGE = "public.ecr.aws/supabase/postgres@sha256:21ab971149317ea9cd12a8126fe4ebb34def08c8972956b0958cba0924409dab"
 CA = Path(__file__).parent / "supabase-prod-ca.crt"
@@ -18,6 +19,9 @@ CA_HASH = "700723581420dd1ac98fd7e9ac529f0ef210eadcaf87fc868a3ad7d114c2f3b7"
 MAGIC = b"CRONBI-BACKUP-1\n"
 MAX_BYTES = 128 * 1024 * 1024
 ANCHOR = dt.date(2026, 12, 8)
+PULL_WAITS = (15, 45)  # Seconds between image download attempts.
+# Exit codes are safe to report; tool output is not. 125: docker, 2: psql connection.
+REASONS = {125: "container_start_failed", 2: "database_connection_failed"}
 
 
 class MaintenanceError(Exception):
@@ -54,8 +58,20 @@ def run(args, *, env=None, data=None, output=None):
         raise MaintenanceError("tool_unavailable_or_timeout") from None
     if result.returncode:
         # pg_dump/psql errors can contain private schema/data. Do not emit them.
-        raise MaintenanceError("database_tool_failed")
+        raise MaintenanceError(REASONS.get(result.returncode, "database_tool_failed"))
     return result.stdout
+
+
+def pull_image():
+    """Download first, so a registry outage is retried and never looks like a database error."""
+    for wait in (*PULL_WAITS, None):
+        try:
+            run(["docker", "pull", "--quiet", IMAGE])
+            return
+        except MaintenanceError:
+            if wait is None:
+                raise MaintenanceError("image_download_failed") from None
+            time.sleep(wait)
 
 
 def database_command(program, args, env):
@@ -181,10 +197,12 @@ def main():
                 output.write(f"{task}={str(enabled).lower()}\n")
         print("Takvim kontrol edildi: " + ", ".join(k for k, v in tasks.items() if v))
     elif mode == "ping":
+        pull_image()
         if query("select count(*) from efor_private.runtime_state where singleton;", os.environ) != b"1":
             raise MaintenanceError("runtime_record_missing")
         print("Veritabanı TLS bağlantısı ve salt okunur uygulama sorgusu başarılı.")
     elif mode == "backup":
+        pull_image()
         backup(os.environ, Path(os.environ["RUNNER_TEMP"]) / "efor-backup-encrypted")
         print("Veritabanı yedeği alındı; arşiv ve şifreleme doğrulandı. Yalnız şifreli paket yüklenebilir.")
     elif mode == "decrypt" and len(sys.argv) == 4:

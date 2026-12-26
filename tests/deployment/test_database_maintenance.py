@@ -69,6 +69,35 @@ class MaintenanceTests(unittest.TestCase):
             with self.assertRaisesRegex(m.MaintenanceError, "^database_tool_failed$"):
                 m.run(["fixture"])
 
+    def test_image_pull_is_retried_before_failing(self):
+        import subprocess
+        ok, bad = subprocess.CompletedProcess([], 0, b"", b""), subprocess.CompletedProcess([], 1, b"", b"private-error")
+        with patch.object(m.time, "sleep") as sleep:
+            with patch.object(m.subprocess, "run", side_effect=[bad, bad, ok]) as execute:
+                m.pull_image()
+                self.assertEqual(execute.call_count, 3)
+                self.assertEqual(execute.call_args.args[0], ["docker", "pull", "--quiet", m.IMAGE])
+            self.assertEqual(sleep.call_count, 2)
+            with patch.object(m.subprocess, "run", return_value=bad) as execute:
+                with self.assertRaisesRegex(m.MaintenanceError, "^image_download_failed$"):
+                    m.pull_image()
+                self.assertEqual(execute.call_count, len(m.PULL_WAITS) + 1)
+
+    def test_failure_reason_separates_container_and_connection(self):
+        import subprocess
+        for code, reason in ((125, "container_start_failed"), (2, "database_connection_failed"), (3, "database_tool_failed")):
+            with patch.object(m.subprocess, "run", return_value=subprocess.CompletedProcess([], code, b"private-output", b"private-error")):
+                with self.assertRaisesRegex(m.MaintenanceError, f"^{reason}$"):
+                    m.run(["fixture"])
+
+    def test_ping_and_backup_download_image_first(self):
+        for mode in ("ping", "backup"):
+            with patch.object(m.sys, "argv", ["maintenance", mode]), patch.object(m, "pull_image", side_effect=m.MaintenanceError("image_download_failed")), patch.object(m, "query") as query, patch.object(m, "backup") as backup:
+                with self.assertRaisesRegex(m.MaintenanceError, "^image_download_failed$"):
+                    m.main()
+                query.assert_not_called()
+                backup.assert_not_called()
+
     def test_backup_only_publishes_after_validation_and_roundtrip(self):
         env = {"EFOR_BACKUP_PASSPHRASE": "synthetic-test-passphrase-" * 3}
         def execute(args, **kwargs):

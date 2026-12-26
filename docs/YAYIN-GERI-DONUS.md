@@ -53,6 +53,15 @@ Repository Secrets:
 
 Veritabanı bağlantısı sürümü/digest'i sabitlenmiş PostgreSQL 17 aracıyla, Session pooler 5432 üzerinden yapılır. Depodaki herkese açık resmi CA sertifikasının SHA-256 değeri doğrulanır; `verify-full` hem sertifika zincirini hem sunucu adını denetler. Bağlantı oturumları salt okunurdur. Ping, `efor_private.runtime_state` üzerinde gerçek sorgudur; boş HTTP isteği değildir. Parolalar komut argümanlarına veya çıktıya yazılmaz, özel pg_dump/psql hata ayrıntıları loglanmaz.
 
+İş, PostgreSQL aracını bağlantıdan önce ayrı bir adımda indirir. İndirme başarısız olursa 15 ve 45 saniye bekleyip yeniden dener. Çıktıdaki hata kodunun anlamı şöyledir:
+
+| Hata kodu | Anlamı |
+| --- | --- |
+| `image_download_failed` | Araç üç denemede indirilemedi. İş veritabanına ulaşmadı. |
+| `container_start_failed` | Araç çalışmaya başlamadı. |
+| `database_connection_failed` | Sorgu aracı veritabanına bağlanamadı. |
+| `database_tool_failed` | Araç başka bir nedenle hata verdi. `pg_dump` bağlantı hatası da bu kodu verir. |
+
 Yedek `auth`, `public`, `efor_private` şemalarını tek tutarlı `pg_dump` custom snapshot'ında, sahiplik ve ACL'leriyle alır. Rol adları/nitelikleri ve dump SHA-256 içeren manifest pakete eklenir. Dump içindekiler okunarak temel tablolar kontrol edilir. Paket rastgele salt, scrypt (N=32768, r=8, p=1) ve kimlik doğrulamalı Fernet ile şifrelenir; yüklemeden önce açılıp özgün paketle karşılaştırılır. Boyut sınırı 128 MiB'dır; aşılırsa iş başarısız olur. Tam otomatik geri yükleme sınaması yapılmaz; önceki izole geri yükleme kontrolü yeni her yedeğin geri yüklenmiş olduğu anlamına gelmez.
 
 Artifact adı `database-backup-<run_id>-<attempt>`; yalnız `database.tar.gz.enc` ve `SHA256SUMS` yüklenir. Açık dump, manifest, roller veya parolalar artifact'e girmez. Runner geçici açık dosyaları işlem sonunda, şifreli staging dizinini de yüklemeden sonra temizler. Talep edilen saklama süresi **90 gün**; repo/kurum sınırı bunu kısaltabilir. Artifaktlar kalıcı arşiv değildir. Son başarılı yedeğin tarihi düzenli kontrol edilir; çalışma silinirse ilgili artifact de kaybolur. Github schedule gecikebilir/atlanabilir; başarısız işi yeniden çalıştırın veya manuel `backup` başlatın. Public depoda 60 gün repo etkinliği olmazsa GitHub zamanlanmış işleri devre dışı bırakabilir; Actions durumunu kontrol edin.
